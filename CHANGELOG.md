@@ -5,6 +5,9 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Deterministic discrete-event scheduler (`retrywitness/scheduler.py`) with `(tick, priority, seq)` ordering and resource bounds.
+- `S2` (worker-local durable completion receipt) and `S3` (non-atomic receiver-side deduplication) strategies, crash/restart generations, and delayed/lost acknowledgements.
+- Four-strategy `compare` CLI support (`S1,S2,S3,S4`) and `--out` directory validation.
 - Restricted portable canonical JSON parser, serializer, and SHA-256 digest (`retrywitness/canonical.py`).
 - Core domain model (`retrywitness/domain.py`) with `(namespace, operation_id)` identity and immutable request binding.
 - Scenario loader/validator and built-in fixtures (`lost-ack`, `normal-success`, `all-acks-lost`, `no-retry-on-unknown`).

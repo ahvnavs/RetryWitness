@@ -33,7 +33,7 @@ _ALLOWED_TOP_KEYS = {
 }
 _ALLOWED_POLICY_KEYS = {"require_approval"}
 _ALLOWED_RETRY_KEYS = {"max_attempts", "retry_on_unknown"}
-_ALLOWED_FAILURE_KEYS = {"lost_ack_attempts"}
+_ALLOWED_FAILURE_KEYS = {"lost_ack_attempts", "failure_rules"}
 
 
 class ScenarioValidationError(ValueError):
@@ -101,11 +101,16 @@ def validate_scenario_dict(data: dict[str, Any]) -> Scenario:
         )
 
         failure_raw = data["failure"]
-        _check_keys(failure_raw, _ALLOWED_FAILURE_KEYS, _ALLOWED_FAILURE_KEYS, "failure")
+        _check_keys(failure_raw, _ALLOWED_FAILURE_KEYS, {"lost_ack_attempts"}, "failure")
         lost_acks = failure_raw["lost_ack_attempts"]
         if not isinstance(lost_acks, list):
             raise ScenarioValidationError("failure.lost_ack_attempts must be a list")
-        failure = FailureConfig(lost_ack_attempts=tuple(lost_acks))
+        raw_rules = failure_raw.get("failure_rules", [])
+        if not isinstance(raw_rules, list):
+            raise ScenarioValidationError("failure.failure_rules must be a list")
+        from retrywitness.domain import FailureRule
+        parsed_rules = tuple(FailureRule.from_dict(r) for r in raw_rules)
+        failure = FailureConfig(lost_ack_attempts=tuple(lost_acks), failure_rules=parsed_rules)
 
         return Scenario(
             schema_version=schema_version,
@@ -122,8 +127,18 @@ def validate_scenario_dict(data: dict[str, Any]) -> Scenario:
 
 def load_scenario_file(path: Path) -> Scenario:
     """Load and validate a scenario from a JSON file."""
+    from retrywitness.canonical import MAX_JSON_BYTES
+
     try:
-        raw = path.read_text(encoding="utf-8")
+        with path.open("rb") as fh:
+            raw_bytes = fh.read(MAX_JSON_BYTES + 1)
+        if len(raw_bytes) > MAX_JSON_BYTES:
+            raise ScenarioValidationError(
+                f"Scenario file {path} exceeds maximum size of {MAX_JSON_BYTES} bytes"
+            )
+        raw = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ScenarioValidationError(f"Scenario file {path} is not valid UTF-8: {exc}") from exc
     except OSError as exc:
         raise ScenarioValidationError(f"Cannot read scenario file {path}: {exc}") from exc
     try:

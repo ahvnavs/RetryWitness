@@ -74,7 +74,8 @@ class TestCLI(unittest.TestCase):
         result = self._run_cli("compare", "lost-ack", "--format", "json")
         self.assertEqual(result.returncode, 0)
         data = json.loads(result.stdout)
-        self.assertEqual(len(data["results"]), 2)
+        self.assertEqual(len(data["results"]), 4)
+        self.assertEqual([r["strategy"] for r in data["results"]], ["S1", "S2", "S3", "S4"])
 
     def test_out_file_and_no_silent_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -87,5 +88,11 @@ class TestCLI(unittest.TestCase):
             self.assertIn("already exists", r2.stderr)
 
     def test_invalid_strategy_and_unknown_scenario(self) -> None:
-        self.assertEqual(self._run_cli("run", "lost-ack", "--strategy", "S2").returncode, 2)
+        self.assertEqual(self._run_cli("run", "lost-ack", "--strategy", "S9").returncode, 2)
         self.assertEqual(self._run_cli("run", "does-not-exist", "--strategy", "S1").returncode, 2)
+
+    def test_out_directory_exits_two(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = self._run_cli("run", "lost-ack", "--strategy", "S1", "--out", tmp)
+            self.assertEqual(res.returncode, 2)
+            self.assertIn("directory", res.stderr)

@@ -26,6 +26,8 @@ def validate_identifier(value: str, field_name: str) -> str:
 
 class Strategy(str, Enum):
     S1 = "S1"  # Blind retry
+    S2 = "S2"  # Worker-local durable completion receipt
+    S3 = "S3"  # Non-atomic receiver-side deduplication
     S4 = "S4"  # Atomic receiver-side deduplication
 
 
@@ -124,9 +126,74 @@ class RetryConfig:
         }
 
 
+_SUPPORTED_FAULT_TYPES = {
+    "request_lost",
+    "ack_lost",
+    "ack_delayed",
+    "worker_crash_before_receipt",
+    "receiver_crash_before_commit",
+    "receiver_crash_after_effect_before_dedup",
+}
+
+
+@dataclass(frozen=True)
+class FailureRule:
+    """Explicit failure injection rule."""
+
+    fault_type: str
+    attempt_number: int = 1
+    worker_id: str | None = None
+    delay_ticks: int = 0
+    restart_after_ticks: int = 2
+
+    def __post_init__(self) -> None:
+        if self.fault_type not in _SUPPORTED_FAULT_TYPES:
+            raise DomainValidationError(f"Unsupported fault_type: {self.fault_type!r}")
+        if isinstance(self.attempt_number, bool) or not isinstance(self.attempt_number, int) or self.attempt_number < 1:
+            raise DomainValidationError(f"attempt_number must be a positive integer, got {self.attempt_number!r}")
+        if self.worker_id is not None:
+            validate_identifier(self.worker_id, "worker_id")
+        if isinstance(self.delay_ticks, bool) or not isinstance(self.delay_ticks, int) or self.delay_ticks < 0:
+            raise DomainValidationError(f"delay_ticks must be a non-negative integer, got {self.delay_ticks!r}")
+        if isinstance(self.restart_after_ticks, bool) or not isinstance(self.restart_after_ticks, int) or self.restart_after_ticks < 1:
+            raise DomainValidationError(f"restart_after_ticks must be a positive integer, got {self.restart_after_ticks!r}")
+
+    def to_dict(self) -> dict[str, Any]:
+        d: dict[str, Any] = {
+            "fault_type": self.fault_type,
+            "attempt_number": self.attempt_number,
+        }
+        if self.worker_id is not None:
+            d["worker_id"] = self.worker_id
+        if self.delay_ticks != 0:
+            d["delay_ticks"] = self.delay_ticks
+        if self.restart_after_ticks != 2:
+            d["restart_after_ticks"] = self.restart_after_ticks
+        return d
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> FailureRule:
+        if not isinstance(data, dict):
+            raise DomainValidationError("FailureRule must be an object")
+        allowed = {"fault_type", "attempt_number", "worker_id", "delay_ticks", "restart_after_ticks"}
+        unknown = set(data.keys()) - allowed
+        if unknown:
+            raise DomainValidationError(f"Unknown fields in FailureRule: {sorted(unknown)}")
+        if "fault_type" not in data:
+            raise DomainValidationError("FailureRule missing required field 'fault_type'")
+        return cls(
+            fault_type=data["fault_type"],
+            attempt_number=data.get("attempt_number", 1),
+            worker_id=data.get("worker_id"),
+            delay_ticks=data.get("delay_ticks", 0),
+            restart_after_ticks=data.get("restart_after_ticks", 2),
+        )
+
+
 @dataclass(frozen=True)
 class FailureConfig:
     lost_ack_attempts: tuple[int, ...] = ()
+    failure_rules: tuple[FailureRule, ...] = ()
 
     def __post_init__(self) -> None:
         for attempt_num in self.lost_ack_attempts:
@@ -134,7 +201,10 @@ class FailureConfig:
                 raise DomainValidationError(f"Invalid attempt number in lost_ack_attempts: {attempt_num!r}")
 
     def to_dict(self) -> dict[str, Any]:
-        return {"lost_ack_attempts": list(self.lost_ack_attempts)}
+        d: dict[str, Any] = {"lost_ack_attempts": list(self.lost_ack_attempts)}
+        if self.failure_rules:
+            d["failure_rules"] = [r.to_dict() for r in self.failure_rules]
+        return d
 
 
 @dataclass(frozen=True)

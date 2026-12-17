@@ -47,8 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "--strategy",
         required=True,
-        choices=("S1", "S4"),
-        help="Reliability strategy to simulate (S1=Blind retry, S4=Atomic dedup).",
+        choices=("S1", "S2", "S3", "S4"),
+        help="Reliability strategy to simulate (S1=Blind, S2=Worker receipt, S3=Non-atomic dedup, S4=Atomic dedup).",
     )
     p_run.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
     p_run.add_argument("--out", type=Path, default=None, help="Write JSON report to FILE.")
@@ -59,8 +59,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     # compare
-    p_cmp = subparsers.add_parser("compare", help="Compare S1 and S4 on a scenario.")
+    p_cmp = subparsers.add_parser("compare", help="Compare reliability strategies on a scenario.")
     p_cmp.add_argument("scenario", help="Built-in scenario ID or path to a scenario JSON file.")
+    p_cmp.add_argument(
+        "--strategies",
+        default="S1,S2,S3,S4",
+        help="Comma-separated strategies to compare (default: S1,S2,S3,S4).",
+    )
     p_cmp.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     return parser
@@ -100,6 +105,9 @@ def _cmd_run(target: str, strategy_str: str, fmt: str, out: Path | None, overwri
     report_dict = result.to_dict()
 
     if out is not None:
+        if out.exists() and out.is_dir():
+            print(f"Error: output path is a directory: {out}", file=sys.stderr)
+            return 2
         if out.exists() and not overwrite:
             print(f"Error: output file already exists: {out} (use --overwrite)", file=sys.stderr)
             return 2
@@ -125,21 +133,32 @@ def _cmd_run(target: str, strategy_str: str, fmt: str, out: Path | None, overwri
     return 0
 
 
-def _cmd_compare(target: str, fmt: str) -> int:
+def _cmd_compare(target: str, strategies_str: str, fmt: str) -> int:
     scenario = _resolve_scenario(target)
-    r_s1 = run_simulation(scenario, Strategy.S1)
-    r_s4 = run_simulation(scenario, Strategy.S4)
+    selected: list[Strategy] = []
+    for item in strategies_str.split(","):
+        token = item.strip()
+        if not token:
+            continue
+        try:
+            selected.append(Strategy(token))
+        except ValueError as exc:
+            raise ScenarioValidationError(f"Unsupported strategy in --strategies: {token!r}") from exc
+    if not selected:
+        raise ScenarioValidationError("At least one strategy must be specified")
+
+    results = [run_simulation(scenario, s) for s in selected]
 
     if fmt == "json":
         payload = {
             "scenario_id": scenario.scenario_id,
-            "results": [r_s1.to_dict(), r_s4.to_dict()],
+            "results": [r.to_dict() for r in results],
         }
         print(json.dumps(payload, indent=2))
     else:
         print(f"Scenario: {scenario.scenario_id} — {scenario.title}")
         print(f"{'Strategy':<10} {'Attempts':<10} {'Effects':<10} {'Invariant':<12} {'Witness'}")
-        for r in (r_s1, r_s4):
+        for r in results:
             inv = r.invariants[0].status.value
             wit = r.witnesses[0].witness_id[:19] + "..." if r.witnesses else "-"
             print(f"{r.strategy.value:<10} {len(r.attempts):<10} {len(r.committed_effects):<10} {inv:<12} {wit}")
@@ -161,7 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "run":
             return _cmd_run(args.scenario, args.strategy, args.format, args.out, args.overwrite)
         if args.command == "compare":
-            return _cmd_compare(args.scenario, args.format)
+            return _cmd_compare(args.scenario, args.strategies, args.format)
     except UnsupportedContractError as exc:
         print(f"Unsupported contract: {exc}", file=sys.stderr)
         return 3

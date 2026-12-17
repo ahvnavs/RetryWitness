@@ -10,8 +10,8 @@ In distributed workflows and AI agent tool calls, a worker can commit an externa
 
 ## Current Status
 
-**Pre-alpha (`0.1.0.dev0`) — First Vertical Slice.**
-The repository provides the deterministic simulation engine for the lost-acknowledgement vertical slice (`S1` Blind Retry vs. `S4` Atomic Receiver-Side Deduplication), strict canonical JSON hashing, `at_most_once_side_effect` invariant evaluation, self-contained `ReliabilityWitness` generation, and CLI commands (`list`, `run`, `compare`). `S2`, `S3`, approval policies, the real SQLite crash laboratory, and the browser playground are planned for upcoming milestones (see [docs/development/roadmap.md](docs/development/roadmap.md)).
+**Pre-alpha (`0.1.0.dev0`) — Four-Strategy Simulation Engine.**
+The repository provides the deterministic discrete-event simulation engine comparing all four reliability strategies (`S1` Blind Retry, `S2` Worker-Local Receipt, `S3` Non-Atomic Receiver Dedup, `S4` Atomic Receiver-Side Dedup), strict canonical JSON hashing, `at_most_once_side_effect` invariant evaluation, self-contained `ReliabilityWitness` generation, and CLI commands (`list`, `run`, `compare`). Approval policies, the real SQLite crash laboratory, and the browser playground are planned for upcoming milestones (see [docs/development/roadmap.md](docs/development/roadmap.md)).
 
 ## Quickstart
 
