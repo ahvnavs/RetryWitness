@@ -34,8 +34,54 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: Run CLI smoke tests
+      - name: Run SQLite lab ResourceWarning check
+        run: python -W error::ResourceWarning -m unittest discover -s tests -p "test_lab*.py" -v
+
+      - name: Verify conformance fixtures
+        run: python scripts/generate_conformance_fixtures.py --check
+
+      - name: Run CLI and verification suites
         run: |
-          python -m retrywitness
-          python -m retrywitness --help
           python -m retrywitness --version
+          python -m retrywitness doctor --format json
+          python -m retrywitness verify
+          python -m retrywitness lab verify
+
+  build:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.11", "3.14"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Install wheel in isolated venv and smoke-test outside repo
+        shell: bash
+        run: |
+          python -m venv "${{ runner.temp }}/rw-venv"
+          if [ -f "${{ runner.temp }}/rw-venv/Scripts/python.exe" ]; then
+            VENV_PY="${{ runner.temp }}/rw-venv/Scripts/python.exe"
+          else
+            VENV_PY="${{ runner.temp }}/rw-venv/bin/python"
+          fi
+          "$VENV_PY" -m pip install dist/*.whl
+          cd "${{ runner.temp }}"
+          "$VENV_PY" -m retrywitness --version
+          "$VENV_PY" -m retrywitness doctor --format json
+          "$VENV_PY" -m retrywitness verify
+          "$VENV_PY" -m retrywitness lab verify

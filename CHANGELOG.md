@@ -5,6 +5,8 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Environment diagnostic command (`retrywitness doctor [--format json]`) reporting runtime, SQLite, and schema versions without exposing secrets or paths.
+- Browser-neutral simulation conformance fixtures (`tests/fixtures/simulation_conformance_fixtures.json`) and enhanced CI workflow (`.github/workflows/ci.yml`).
 - Real local SQLite subprocess crash laboratory (`retrywitness/lab/`, `retrywitness lab list|run|compare`) with explicit IPC barriers, `S1`–`S4` crash/restart experiments, and concurrent writer tests.
 - Declarative expectation contract and deterministic suite verification (`retrywitness/expectations.py`, `retrywitness verify`).
 - Witness structural/digest validation, human-readable inspection, and self-contained replay (`retrywitness/witness_io.py`, `retrywitness inspect`, `retrywitness replay`).

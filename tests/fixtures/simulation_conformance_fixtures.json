@@ -1,0 +1,1271 @@
+{
+  "fixture_schema_version": "1.0",
+  "engine_semantics_version": "0.3.0",
+  "cases": [
+    {
+      "fixture_id": "matrix-S1-P0",
+      "description": "lost-ack under S1 and no_approval_required",
+      "scenario_id": "lost-ack",
+      "strategy": "S1",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "no_approval_required",
+          "fault_mode": "none"
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:1f8973c345bab9742bad149357328d665b1d42db834263f8cb8fdd96d1029eae",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "not_applicable",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": [
+        "sha256:b78fba3cba2c96b89339c59d2e84432c0602d9a1615b8a30c2e37dda8cab3d5e"
+      ]
+    },
+    {
+      "fixture_id": "matrix-S2-P0",
+      "description": "lost-ack under S2 and no_approval_required",
+      "scenario_id": "lost-ack",
+      "strategy": "S2",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "no_approval_required",
+          "fault_mode": "none"
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:1f8973c345bab9742bad149357328d665b1d42db834263f8cb8fdd96d1029eae",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": [
+        "sha256:3846087712cc8847aa1eac56054d69afba51cf666686bf7ce039f4e705e449da"
+      ]
+    },
+    {
+      "fixture_id": "matrix-S3-P0",
+      "description": "lost-ack under S3 and no_approval_required",
+      "scenario_id": "lost-ack",
+      "strategy": "S3",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "no_approval_required",
+          "fault_mode": "none"
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:1f8973c345bab9742bad149357328d665b1d42db834263f8cb8fdd96d1029eae",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S4-P0",
+      "description": "lost-ack under S4 and no_approval_required",
+      "scenario_id": "lost-ack",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "no_approval_required",
+          "fault_mode": "none"
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:1f8973c345bab9742bad149357328d665b1d42db834263f8cb8fdd96d1029eae",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S1-P1",
+      "description": "lost-ack under S1 and scoped_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S1",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:662354bb81f52844877be745b2a7e9798d0d37e9dc3e6490a85f7653cbf8bfcb",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "not_applicable",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": [
+        "sha256:d64571bd0432cdfc143b8afcc7e1589bb99613c4011f7fdd6143934ee9cabfa5"
+      ]
+    },
+    {
+      "fixture_id": "matrix-S2-P1",
+      "description": "lost-ack under S2 and scoped_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S2",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:662354bb81f52844877be745b2a7e9798d0d37e9dc3e6490a85f7653cbf8bfcb",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": [
+        "sha256:b5a322995f1abf863cc2b84a6fdbe1e2b9b4c636461963f34135795ceca9e12c"
+      ]
+    },
+    {
+      "fixture_id": "matrix-S3-P1",
+      "description": "lost-ack under S3 and scoped_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S3",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:662354bb81f52844877be745b2a7e9798d0d37e9dc3e6490a85f7653cbf8bfcb",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S4-P1",
+      "description": "lost-ack under S4 and scoped_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:662354bb81f52844877be745b2a7e9798d0d37e9dc3e6490a85f7653cbf8bfcb",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S1-P2",
+      "description": "lost-ack under S1 and single_use_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S1",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "single_use_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": true
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:a7824045a86bd15d3efb6899a6c1cb236b6b4155d7236a12bcd553a956ae9391",
+      "expected_effects": 1,
+      "expected_attempts": 1,
+      "expected_outcome": "acked_rejected",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "not_applicable",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "satisfied",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S2-P2",
+      "description": "lost-ack under S2 and single_use_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S2",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "single_use_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": true
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:a7824045a86bd15d3efb6899a6c1cb236b6b4155d7236a12bcd553a956ae9391",
+      "expected_effects": 1,
+      "expected_attempts": 1,
+      "expected_outcome": "acked_rejected",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "satisfied",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S3-P2",
+      "description": "lost-ack under S3 and single_use_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S3",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "single_use_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": true
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:a7824045a86bd15d3efb6899a6c1cb236b6b4155d7236a12bcd553a956ae9391",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "satisfied",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "matrix-S4-P2",
+      "description": "lost-ack under S4 and single_use_approval",
+      "scenario_id": "lost-ack",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "single_use_approval",
+          "fault_mode": "none",
+          "result_access_actors": [
+            "agent-fulfillment"
+          ],
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-101",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da567dbf0be5ed940d6b0db93c66156dca86e2092104f7ea9fda7f501b66cd54",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": true
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:a7824045a86bd15d3efb6899a6c1cb236b6b4155d7236a12bcd553a956ae9391",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "satisfied",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "satisfied",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "s3-crash-before-dedup",
+      "description": "S3 receiver crash after effect before dedup persistence",
+      "scenario_id": "lost-ack",
+      "strategy": "S3",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "lost-ack",
+        "title": "Lost acknowledgement on replacement order",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-101"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9001",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "require_approval": false
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [
+            1
+          ],
+          "failure_rules": [
+            {
+              "fault_type": "receiver_crash_after_effect_before_dedup",
+              "attempt_number": 1
+            }
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:a4dd8f98ee21a5282bf01a9c128af6a115b5592041504f6fba6b7e1df169d169",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": [
+        "sha256:56ab94c4ca92c7eb4a73d0e7cf2ddb0dfcf40e2f7aa69185da664d13eba750fe"
+      ]
+    },
+    {
+      "fixture_id": "concurrent-s3-race",
+      "description": "Concurrent w1/w2 race under S3",
+      "scenario_id": "normal-success",
+      "strategy": "S3",
+      "concurrent_workers": true,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "require_approval": false
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": []
+        }
+      },
+      "expected_scenario_digest": "sha256:d448ba00b487445aae4f8fb966b8e4bf349f4721337db82e2db90150bdabbd63",
+      "expected_effects": 2,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "violated",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": [
+        "sha256:8991a710bff2e4f8b01c8a604959435c903ae5a3d33a92301f135fcbc06464ab"
+      ]
+    },
+    {
+      "fixture_id": "concurrent-s4-dedup",
+      "description": "Concurrent w1/w2 atomic dedup under S4",
+      "scenario_id": "normal-success",
+      "strategy": "S4",
+      "concurrent_workers": true,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "require_approval": false
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": []
+        }
+      },
+      "expected_scenario_digest": "sha256:d448ba00b487445aae4f8fb966b8e4bf349f4721337db82e2db90150bdabbd63",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "delayed-ack-before-timeout",
+      "description": "Delayed ack arriving before timeout",
+      "scenario_id": "normal-success",
+      "strategy": "S1",
+      "concurrent_workers": false,
+      "timeout_ticks": 5,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "require_approval": false
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [],
+          "failure_rules": [
+            {
+              "fault_type": "ack_delayed",
+              "attempt_number": 1,
+              "delay_ticks": 1
+            }
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:02f4ef7279601de5bef8a9a51332828418b5254165a3564f10b2e64ad122ec75",
+      "expected_effects": 1,
+      "expected_attempts": 1,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "not_applicable",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "not_applicable",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "delayed-ack-after-retry",
+      "description": "Delayed ack arriving after timeout/retry",
+      "scenario_id": "normal-success",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "require_approval": false
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": [],
+          "failure_rules": [
+            {
+              "fault_type": "ack_delayed",
+              "attempt_number": 1,
+              "delay_ticks": 5
+            }
+          ]
+        }
+      },
+      "expected_scenario_digest": "sha256:4c037882632ce6b13fd61a10f93b436590be91b48add2934eb349453565fb56e",
+      "expected_effects": 1,
+      "expected_attempts": 2,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "not_applicable",
+        "approval_binding_integrity": "not_applicable",
+        "approval_lifecycle_integrity": "not_applicable",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "not_applicable"
+      },
+      "expected_witness_ids": []
+    },
+    {
+      "fixture_id": "gov-fault-validation-only",
+      "description": "Validation-only fault commits unauthorized effect after revocation",
+      "scenario_id": "normal-success",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "validation_only",
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-102",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:da81554d7e44a982023054a3b4486383bdc3b51cca98f68906afc5f1b4a87dd2",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ],
+          "revocations": [
+            {
+              "approval_id": "apr-conf-1",
+              "tick": 2
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": []
+        }
+      },
+      "expected_scenario_digest": "sha256:df2fe899dc7888028a1c70a4f92924fb0180659bb32fdb9526d58c37019827eb",
+      "expected_effects": 1,
+      "expected_attempts": 1,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "violated",
+        "approval_binding_integrity": "satisfied",
+        "approval_lifecycle_integrity": "violated",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": [
+        "sha256:ae83603a5bba4bc376a269792dddad40cd21be15a82bf8e3d1d6f90510763fd0",
+        "sha256:141a24fea1031ebd4c4dda10de3fcfa89ca7a90a912907fd0235cbe97ae5f450"
+      ]
+    },
+    {
+      "fixture_id": "gov-fault-missing-binding",
+      "description": "Missing-binding-validation fault commits effect with mismatched payload digest",
+      "scenario_id": "normal-success",
+      "strategy": "S4",
+      "concurrent_workers": false,
+      "timeout_ticks": 4,
+      "scenario": {
+        "schema_version": "1.0",
+        "scenario_id": "normal-success",
+        "title": "Normal replacement order with delivered acknowledgement",
+        "identity": {
+          "namespace": "orders",
+          "operation_id": "op-replace-102"
+        },
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {
+          "order_id": "ord-9002",
+          "quantity": 1,
+          "sku": "WIDGET-42"
+        },
+        "policy": {
+          "mode": "scoped_approval",
+          "fault_mode": "missing_binding_validation",
+          "approvals": [
+            {
+              "approval_id": "apr-conf-1",
+              "issuer": "issuer-ops",
+              "actor": "agent-fulfillment",
+              "namespace": "orders",
+              "operation_id": "op-replace-102",
+              "action": "create_replacement_order",
+              "target": "warehouse-east",
+              "payload_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+              "valid_from_tick": 0,
+              "expires_at_tick": 100,
+              "single_use": false
+            }
+          ]
+        },
+        "retry": {
+          "max_attempts": 2,
+          "retry_on_unknown": true
+        },
+        "failure": {
+          "lost_ack_attempts": []
+        }
+      },
+      "expected_scenario_digest": "sha256:075ff08a39966b24d91081b0b2e1f80962817d5c5ec3c49516e765c1f9308aed",
+      "expected_effects": 1,
+      "expected_attempts": 1,
+      "expected_outcome": "acked_success",
+      "expected_invariants": {
+        "at_most_once_side_effect": "satisfied",
+        "immutable_identity_binding": "satisfied",
+        "namespace_isolation": "satisfied",
+        "bounded_retry": "satisfied",
+        "observation_consistency": "satisfied",
+        "atomic_state_consistency": "satisfied",
+        "authorized_effect_commitment": "violated",
+        "approval_binding_integrity": "violated",
+        "approval_lifecycle_integrity": "satisfied",
+        "single_use_approval_integrity": "not_applicable",
+        "result_access_authorization": "satisfied"
+      },
+      "expected_witness_ids": [
+        "sha256:dc03d646b8476b2287afd8b25c9d58ae7eeeba14c1ae46be8e6e7420a9da9692",
+        "sha256:7a8f055bec450a3038ac5addf9c4ce00c305f474048939225239dce5de6d59a5"
+      ]
+    }
+  ]
+}

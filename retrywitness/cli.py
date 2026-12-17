@@ -124,6 +124,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_lab_ver.add_argument("--experiment", default=None, help="Filter by lab experiment ID.")
     p_lab_ver.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
+    # doctor
+    p_doc = subparsers.add_parser("doctor", help="Report local runtime and capability diagnostics.")
+    p_doc.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
     return parser
 
 
@@ -338,6 +342,43 @@ def _cmd_lab(args: argparse.Namespace) -> int:
     return 2
 
 
+def _cmd_doctor(fmt: str) -> int:
+    import importlib.util
+    import platform
+    import sqlite3
+
+    from retrywitness.lab.runner import LAB_SCHEMA_VERSION, LAB_SEMANTICS_VERSION
+    from retrywitness.verify import ENGINE_SEMANTICS_VERSION, REPORT_SCHEMA_VERSION, WITNESS_SCHEMA_VERSION
+
+    info = {
+        "package_version": __version__,
+        "python_version": platform.python_version(),
+        "python_compatible": sys.version_info >= (3, 11),
+        "sqlite_version": sqlite3.sqlite_version,
+        "os": platform.system(),
+        "architecture": platform.machine(),
+        "simulation_semantics_version": ENGINE_SEMANTICS_VERSION,
+        "report_schema_version": REPORT_SCHEMA_VERSION,
+        "witness_schema_version": WITNESS_SCHEMA_VERSION,
+        "lab_schema_version": LAB_SCHEMA_VERSION,
+        "lab_semantics_version": LAB_SEMANTICS_VERSION,
+        "optional_tooling": {
+            "pip": importlib.util.find_spec("pip") is not None,
+            "setuptools": importlib.util.find_spec("setuptools") is not None,
+        },
+    }
+    if fmt == "json":
+        print(json.dumps(info, indent=2))
+    else:
+        print(f"RetryWitness: {info['package_version']}")
+        print(f"Python:       {info['python_version']} (compatible={info['python_compatible']})")
+        print(f"SQLite:       {info['sqlite_version']}")
+        print(f"Platform:     {info['os']} ({info['architecture']})")
+        print(f"Simulation:   semantics={info['simulation_semantics_version']}, witness={info['witness_schema_version']}")
+        print(f"SQLite Lab:   semantics={info['lab_semantics_version']}, schema={info['lab_schema_version']}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the RetryWitness CLI and return an exit code."""
     parser = build_parser()
@@ -362,6 +403,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_replay(args.witness, args.format)
         if args.command == "lab":
             return _cmd_lab(args)
+        if args.command == "doctor":
+            return _cmd_doctor(args.format)
     except (UnsupportedContractError, UnsupportedWitnessError) as exc:
         print(f"Unsupported contract: {exc}", file=sys.stderr)
         return 3
