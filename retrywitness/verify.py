@@ -25,6 +25,22 @@ ENGINE_SEMANTICS_VERSION = "0.3.0"
 WITNESS_SCHEMA_VERSION = "1.0"
 REPORT_SCHEMA_VERSION = "1.0"
 
+KNOWN_INVARIANT_IDS: frozenset[str] = frozenset(
+    {
+        "at_most_once_side_effect",
+        "immutable_identity_binding",
+        "namespace_isolation",
+        "bounded_retry",
+        "observation_consistency",
+        "atomic_state_consistency",
+        "authorized_effect_commitment",
+        "approval_binding_integrity",
+        "approval_lifecycle_integrity",
+        "single_use_approval_integrity",
+        "result_access_authorization",
+    }
+)
+
 
 def evaluate_at_most_once(
     identity: OperationIdentity,

@@ -1,0 +1,52 @@
+{
+  "valid": [
+    {
+      "name": "key_order_nested",
+      "raw": "{\"b\":2,\"a\":1,\"nested\":{\"y\":true,\"x\":null}}",
+      "expected_canonical": "{\"a\":1,\"b\":2,\"nested\":{\"x\":null,\"y\":true}}",
+      "expected_digest": "sha256:7ede561111757a86c38c0b4c3debfda93022db9b9e114a40260889a22adceb4c"
+    },
+    {
+      "name": "supplementary_unicode",
+      "raw": "{\"emoji\":\"🚀\"}",
+      "expected_canonical": "{\"emoji\":\"🚀\"}",
+      "expected_digest": "sha256:98fdbcf457c3bd6e0901ad2e4fefa0768bcf2c9e01126f230e9aae8b34b2068e"
+    },
+    {
+      "name": "safe_int_max",
+      "raw": "9007199254740991",
+      "expected_canonical": "9007199254740991",
+      "expected_digest": "sha256:f40b423c2dd95ff2b2f027e22208f438cf7242862e5e746860e697308c9add26"
+    }
+  ],
+  "invalid": [
+    {
+      "name": "duplicate_key",
+      "raw": "{\"a\":1,\"a\":2}"
+    },
+    {
+      "name": "escaped_duplicate_key",
+      "raw": "{\"a\":1,\"\\u0061\":2}"
+    },
+    {
+      "name": "negative_zero",
+      "raw": "-0"
+    },
+    {
+      "name": "float",
+      "raw": "1.5"
+    },
+    {
+      "name": "exponent",
+      "raw": "1e5"
+    },
+    {
+      "name": "nan",
+      "raw": "NaN"
+    },
+    {
+      "name": "unsafe_int",
+      "raw": "9007199254740992"
+    }
+  ]
+}

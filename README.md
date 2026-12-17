@@ -22,6 +22,8 @@ python3 -m retrywitness list
 python3 -m retrywitness run lost-ack --strategy S1
 python3 -m retrywitness run lost-ack --strategy S4
 python3 -m retrywitness compare lost-ack
+python3 -m retrywitness compare gov-single-use-lost-ack
+python3 -m retrywitness verify
 python3 -m retrywitness run lost-ack --strategy S1 --format json --out report.json
 ```
 

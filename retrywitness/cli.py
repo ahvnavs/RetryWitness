@@ -11,12 +11,24 @@ from pathlib import Path
 from retrywitness import __version__
 from retrywitness.domain import Scenario, Strategy
 from retrywitness.engine import run_simulation
+from retrywitness.expectations import (
+    ExpectationValidationError,
+    load_expectation_file,
+    run_builtin_expectation_suite,
+    verify_expectation,
+)
 from retrywitness.scenarios import (
     ScenarioValidationError,
     UnsupportedContractError,
     get_builtin_scenario,
     list_builtin_scenarios,
     load_scenario_file,
+)
+from retrywitness.witness_io import (
+    UnsupportedWitnessError,
+    WitnessIntegrityError,
+    load_witness_file,
+    replay_witness,
 )
 
 
@@ -67,6 +79,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Comma-separated strategies to compare (default: S1,S2,S3,S4).",
     )
     p_cmp.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
+    # verify
+    p_ver = subparsers.add_parser("verify", help="Verify built-in expectation suite or an expectation JSON file.")
+    p_ver.add_argument("target", nargs="?", default=None, help="Optional expectation JSON file (omit for built-in suite).")
+    p_ver.add_argument("--scenario", default=None, help="Filter built-in suite by scenario ID.")
+    p_ver.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
+    # inspect
+    p_ins = subparsers.add_parser("inspect", help="Validate and inspect a witness JSON file.")
+    p_ins.add_argument("witness", type=Path, help="Path to witness JSON file.")
+    p_ins.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
+
+    # replay
+    p_rep = subparsers.add_parser("replay", help="Replay a witness JSON file from its embedded scenario.")
+    p_rep.add_argument("witness", type=Path, help="Path to witness JSON file.")
+    p_rep.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
 
     return parser
 
@@ -165,6 +193,58 @@ def _cmd_compare(target: str, strategies_str: str, fmt: str) -> int:
     return 0
 
 
+def _cmd_verify(target: str | None, scenario_filter: str | None, fmt: str) -> int:
+    if target is not None:
+        exp = load_expectation_file(Path(target))
+        sc = _resolve_scenario(exp.scenario_id)
+        res = run_simulation(sc, exp.strategy)
+        results = [verify_expectation(res, exp)]
+    else:
+        results = run_builtin_expectation_suite(scenario_filter)
+
+    all_matched = all(r.matched for r in results)
+    if fmt == "json":
+        print(json.dumps({"matched": all_matched, "results": [r.to_dict() for r in results]}, indent=2))
+    else:
+        for r in results:
+            status = "MATCH" if r.matched else "MISMATCH"
+            print(f"[{status}] {r.scenario_id} ({r.strategy})")
+            for m in r.mismatches:
+                print(f"  - {m}")
+    return 0 if all_matched else 1
+
+
+def _cmd_inspect(witness_path: Path, fmt: str) -> int:
+    data = load_witness_file(witness_path)
+    if fmt == "json":
+        print(json.dumps(data, indent=2))
+    else:
+        sc = data["scenario"]
+        inv = data["violated_invariant"]
+        print(f"Witness ID:  {data['witness_id']}")
+        print(f"Scenario:    {sc['scenario_id']} ({data['scenario_digest'][:19]}...)")
+        print(f"Strategy:    {data['strategy']}")
+        print(f"Invariant:   {inv['invariant_id']} -> {inv['status'].upper()}")
+        print(f"Effects:     {len(data['committed_effects'])}")
+        print(f"Reproduce:   {data['reproduction']['command']}")
+    return 0
+
+
+def _cmd_replay(witness_path: Path, fmt: str) -> int:
+    data = load_witness_file(witness_path)
+    rep = replay_witness(data)
+    if fmt == "json":
+        print(json.dumps(rep.to_dict(), indent=2))
+    else:
+        status = "REPRODUCED" if rep.reproduced else "MISMATCH"
+        print(f"Replay:      {status}")
+        print(f"Original:    {rep.original_witness_id}")
+        print(f"Reproduced:  {rep.reproduced_witness_id}")
+        for m in rep.mismatches:
+            print(f"  - {m}")
+    return 0 if rep.reproduced else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the RetryWitness CLI and return an exit code."""
     parser = build_parser()
@@ -181,11 +261,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_run(args.scenario, args.strategy, args.format, args.out, args.overwrite)
         if args.command == "compare":
             return _cmd_compare(args.scenario, args.strategies, args.format)
-    except UnsupportedContractError as exc:
+        if args.command == "verify":
+            return _cmd_verify(args.target, args.scenario, args.format)
+        if args.command == "inspect":
+            return _cmd_inspect(args.witness, args.format)
+        if args.command == "replay":
+            return _cmd_replay(args.witness, args.format)
+    except (UnsupportedContractError, UnsupportedWitnessError) as exc:
         print(f"Unsupported contract: {exc}", file=sys.stderr)
         return 3
-    except ScenarioValidationError as exc:
-        print(f"Invalid scenario: {exc}", file=sys.stderr)
+    except (ScenarioValidationError, ExpectationValidationError, WitnessIntegrityError) as exc:
+        print(f"Invalid input: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:  # pragma: no cover - defensive fallback
         print(f"Internal error: {exc}", file=sys.stderr)

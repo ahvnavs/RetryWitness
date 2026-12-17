@@ -70,3 +70,17 @@ class TestCanonicalJson(unittest.TestCase):
             cur = nxt
         with self.assertRaises(CanonicalJsonError):
             canonicalize_value(deep)
+
+    def test_reusable_canonical_json_fixtures(self) -> None:
+        import json
+        from pathlib import Path
+
+        fixture_path = Path(__file__).resolve().parent / "fixtures" / "canonical_json_fixtures.json"
+        data = json.loads(fixture_path.read_text(encoding="utf-8"))
+        for case in data["valid"]:
+            parsed = parse_canonical_json(case["raw"])
+            self.assertEqual(canonicalize_value(parsed), case["expected_canonical"], case["name"])
+            self.assertEqual(canonical_digest(parsed), case["expected_digest"], case["name"])
+        for case in data["invalid"]:
+            with self.assertRaises(CanonicalJsonError, msg=case["name"]):
+                parse_canonical_json(case["raw"])
