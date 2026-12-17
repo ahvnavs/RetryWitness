@@ -5,6 +5,7 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Real local SQLite subprocess crash laboratory (`retrywitness/lab/`, `retrywitness lab list|run|compare`) with explicit IPC barriers, `S1`–`S4` crash/restart experiments, and concurrent writer tests.
 - Declarative expectation contract and deterministic suite verification (`retrywitness/expectations.py`, `retrywitness verify`).
 - Witness structural/digest validation, human-readable inspection, and self-contained replay (`retrywitness/witness_io.py`, `retrywitness inspect`, `retrywitness replay`).
 - Operation-bound authorization and approval engine (`retrywitness/policy.py`) with `P0`–`P2` policy modes, approval lifecycle (`not_yet_valid`, `active`, `expired`, `revoked`, `consumed`), `APPROVAL_REVOKE` scheduler events, and synthetic policy fault modes (`validation_only`, `missing_binding_validation`).
