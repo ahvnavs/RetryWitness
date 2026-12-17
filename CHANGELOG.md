@@ -5,6 +5,8 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Operation-bound authorization and approval engine (`retrywitness/policy.py`) with `P0`–`P2` policy modes, approval lifecycle (`not_yet_valid`, `active`, `expired`, `revoked`, `consumed`), `APPROVAL_REVOKE` scheduler events, and synthetic policy fault modes (`validation_only`, `missing_binding_validation`).
+- Five independent governance invariant evaluators (`G1`–`G5` in `retrywitness/verify.py`) and per-worker `bounded_retry` enforcement.
 - Deterministic discrete-event scheduler (`retrywitness/scheduler.py`) with `(tick, priority, seq)` ordering and resource bounds.
 - `S2` (worker-local durable completion receipt) and `S3` (non-atomic receiver-side deduplication) strategies, crash/restart generations, and delayed/lost acknowledgements.
 - Four-strategy `compare` CLI support (`S1,S2,S3,S4`) and `--out` directory validation.

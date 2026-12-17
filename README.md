@@ -10,8 +10,8 @@ In distributed workflows and AI agent tool calls, a worker can commit an externa
 
 ## Current Status
 
-**Pre-alpha (`0.1.0.dev0`) — Four-Strategy Simulation Engine.**
-The repository provides the deterministic discrete-event simulation engine comparing all four reliability strategies (`S1` Blind Retry, `S2` Worker-Local Receipt, `S3` Non-Atomic Receiver Dedup, `S4` Atomic Receiver-Side Dedup), strict canonical JSON hashing, `at_most_once_side_effect` invariant evaluation, self-contained `ReliabilityWitness` generation, and CLI commands (`list`, `run`, `compare`). Approval policies, the real SQLite crash laboratory, and the browser playground are planned for upcoming milestones (see [docs/development/roadmap.md](docs/development/roadmap.md)).
+**Pre-alpha (`0.1.0.dev0`) — Four-Strategy Engine & Operation-Bound Authorization.**
+The repository provides the deterministic discrete-event simulation engine comparing all four reliability strategies (`S1`–`S4`), three orthogonal authorization policy modes (`P0` `no_approval_required`, `P1` `scoped_approval`, `P2` `single_use_approval`), synthetic policy fault injection (`validation_only`, `missing_binding_validation`), 11 independent invariant evaluators (`6` reliability + `5` governance `G1`–`G5`), self-contained `ReliabilityWitness` generation, and CLI commands (`list`, `run`, `compare`). The real SQLite crash laboratory and browser playground are planned for upcoming milestones (see [docs/development/roadmap.md](docs/development/roadmap.md)).
 
 ## Quickstart
 

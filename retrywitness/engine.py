@@ -22,6 +22,13 @@ from retrywitness.domain import (
     TraceEvent,
     WorkerObservedOutcome,
 )
+from retrywitness.policy import (
+    Approval,
+    PolicyConfig,
+    PolicyEvaluator,
+    PolicyFaultMode,
+    PolicyMode,
+)
 from retrywitness.scenarios import UnsupportedContractError
 from retrywitness.scheduler import EventScheduler
 from retrywitness.verify import (
@@ -29,6 +36,7 @@ from retrywitness.verify import (
     REPORT_SCHEMA_VERSION,
     build_witness,
     evaluate_all_invariants,
+    evaluate_governance_invariants,
 )
 
 
@@ -191,6 +199,9 @@ def run_simulation(
     worker_dispatches: list[tuple[str, int, OperationRequest]] | None = None,
     failure_rules: list[FailureRule] | None = None,
     timeout_ticks: int = 4,
+    policy_config: PolicyConfig | None = None,
+    approvals: list[Approval] | None = None,
+    revocations: list[tuple[str, int]] | None = None,
 ) -> RunResult:
     """Execute a deterministic discrete-event simulation for S1, S2, S3, or S4."""
     scheduler = EventScheduler()
@@ -213,15 +224,39 @@ def run_simulation(
         lost_ack_attempts=scenario.failure.lost_ack_attempts,
         failure_rules=tuple(rules),
     )
+    effective_policy = dict(scenario.policy)
+    if policy_config is not None:
+        effective_policy = policy_config.to_dict()
+        if approvals:
+            effective_policy["approvals"] = [a.to_dict() for a in approvals]
+        if revocations:
+            effective_policy["revocations"] = [{"approval_id": aid, "tick": tk} for aid, tk in revocations]
+
     effective_scenario = Scenario(
         schema_version=scenario.schema_version,
         scenario_id=scenario.scenario_id,
         title=scenario.title,
         request=scenario.request,
-        policy=scenario.policy,
+        policy=effective_policy,
         retry=scenario.retry,
         failure=effective_failure,
     )
+
+    p_cfg = policy_config or PolicyConfig(
+        mode=PolicyMode(effective_policy.get("mode", PolicyMode.P0.value)),
+        fault_mode=PolicyFaultMode(effective_policy.get("fault_mode", PolicyFaultMode.NONE.value)),
+        result_access_actors=tuple(effective_policy["result_access_actors"]) if "result_access_actors" in effective_policy else None,
+    )
+    p_approvals = list(approvals or [])
+    if not p_approvals and "approvals" in effective_policy:
+        p_approvals = [Approval(**a) for a in effective_policy["approvals"]]
+    p_revocations = list(revocations or [])
+    if not p_revocations and "revocations" in effective_policy:
+        p_revocations = [(r["approval_id"], r["tick"]) for r in effective_policy["revocations"]]
+
+    policy_eval = PolicyEvaluator(p_cfg, p_approvals)
+    for aid, r_tick in p_revocations:
+        scheduler.schedule(r_tick, "APPROVAL_REVOKE", "policy", effective_scenario.request.identity, payload={"approval_id": aid})
 
     for att_num in scenario.failure.lost_ack_attempts:
         rules.append(FailureRule(fault_type="ack_lost", attempt_number=att_num))
@@ -264,6 +299,12 @@ def run_simulation(
 
     while (ev := scheduler.pop_next()) is not None:
         t = ev.tick
+        if ev.event_type == "APPROVAL_REVOKE":
+            aid = ev.payload["approval_id"]
+            if policy_eval.revoke(aid, t):
+                emit("approval_revoked", "policy", ev.identity, details={"approval_id": aid})
+            continue
+
         if ev.event_type == "WORKER_RESTART":
             w = workers[ev.target]
             w.alive = True
@@ -299,8 +340,21 @@ def run_simulation(
                         emit("receipt_conflict_rejected", w.worker_id, req.identity, details={"rejection_code": "IDENTITY_CONFLICT"})
                         final_outcome = WorkerObservedOutcome.ACKED_REJECTED
                         continue
-                    emit("worker_receipt_hit", w.worker_id, req.identity, details={"effect_id": rec.effect_id})
+                    read_dec = policy_eval.evaluate_read_existing(req, t)
+                    if not read_dec.allowed:
+                        emit("result_access_denied", w.worker_id, req.identity, details={"reason_code": read_dec.reason_code, "actor": req.actor})
+                        final_outcome = WorkerObservedOutcome.ACKED_REJECTED
+                        continue
+                    emit("worker_receipt_hit", w.worker_id, req.identity, details={"effect_id": rec.effect_id, "actor": req.actor})
                     final_outcome = WorkerObservedOutcome.ACKED_SUCCESS
+                    continue
+
+            # Preliminary authorization check before dispatch (skip for S3/S4 retries so receiver can check dedup/read_existing)
+            if not (att_num > 1 and strategy in (Strategy.S3, Strategy.S4)):
+                prelim_dec = policy_eval.evaluate_execute_new(req, t, is_commit_boundary=False)
+                if not prelim_dec.allowed:
+                    emit("preliminary_authz_denied", w.worker_id, req.identity, details={"reason_code": prelim_dec.reason_code})
+                    final_outcome = WorkerObservedOutcome.ACKED_REJECTED
                     continue
 
             attempt_seq += 1
@@ -365,12 +419,29 @@ def run_simulation(
                 continue
 
             resp = receiver.process(req, t)
-            if not resp.accepted:
+            if resp.accepted and resp.deduplicated:
+                read_dec = policy_eval.evaluate_read_existing(req, t)
+                if not read_dec.allowed:
+                    emit("result_access_denied", "receiver", req.identity, ev.attempt_id, {"reason_code": read_dec.reason_code})
+                    resp = ReceiverResponse(accepted=False, rejection_code=read_dec.reason_code)
+                else:
+                    emit("existing_result_returned", "receiver", req.identity, ev.attempt_id, {"effect_id": resp.effect_id, "actor": req.actor})
+            elif not resp.accepted:
                 emit("identity_conflict_rejected", "receiver", req.identity, ev.attempt_id, {"rejection_code": resp.rejection_code})
-            elif resp.deduplicated:
-                emit("existing_result_returned", "receiver", req.identity, ev.attempt_id, {"effect_id": resp.effect_id})
             else:
-                emit("receiver_effect_committed", "receiver", req.identity, ev.attempt_id, {"effect_id": resp.effect_id})
+                # New effect commitment boundary: enforce commit-time authorization
+                commit_dec = policy_eval.evaluate_execute_new(req, t, is_commit_boundary=True)
+                if not commit_dec.allowed:
+                    # Roll back the uncommitted new effect in S1-S4
+                    receiver.committed_effects.pop()
+                    if strategy == Strategy.S4:
+                        receiver._dedup_records.pop((req.identity.namespace, req.identity.operation_id), None)
+                    emit("commit_authz_denied", "receiver", req.identity, ev.attempt_id, {"reason_code": commit_dec.reason_code})
+                    resp = ReceiverResponse(accepted=False, rejection_code=commit_dec.reason_code)
+                else:
+                    assert resp.effect_id is not None
+                    policy_eval.consume_if_single_use(commit_dec.approval_id, t, resp.effect_id)
+                    emit("receiver_effect_committed", "receiver", req.identity, ev.attempt_id, {"effect_id": resp.effect_id, "approval_id": commit_dec.approval_id})
 
             if resp.pending_s3_dedup:
                 if _match_rules(rules, "receiver_crash_after_effect_before_dedup", att_num, wid) is not None:
@@ -488,7 +559,7 @@ def run_simulation(
 
     committed = tuple(receiver.committed_effects)
     dedup_recs = tuple(receiver._dedup_records.values())
-    invariants = evaluate_all_invariants(
+    rel_invariants = evaluate_all_invariants(
         identity=effective_scenario.request.identity,
         strategy=strategy,
         attempts=tuple(attempts[aid] for aid in attempt_order),
@@ -499,6 +570,15 @@ def run_simulation(
         worker_count=len(workers),
         incomplete_reason=scheduler.limit_reached,
     )
+    gov_invariants = evaluate_governance_invariants(
+        identity=effective_scenario.request.identity,
+        policy_config=p_cfg,
+        committed_effects=committed,
+        approvals=policy_eval.approvals,
+        trace=tuple(trace),
+        incomplete_reason=scheduler.limit_reached,
+    )
+    invariants = rel_invariants + gov_invariants
     scenario_digest = canonical_digest(effective_scenario.to_dict())
 
     witnesses = tuple(

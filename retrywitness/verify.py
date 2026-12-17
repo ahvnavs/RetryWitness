@@ -6,6 +6,7 @@ from typing import Any
 
 from retrywitness import __version__
 from retrywitness.canonical import canonical_digest
+from retrywitness.policy import ApprovalRuntimeState, PolicyConfig, PolicyMode
 from retrywitness.domain import (
     CommittedEffect,
     DeduplicationRecord,
@@ -20,7 +21,7 @@ from retrywitness.domain import (
     WorkerObservedOutcome,
 )
 
-ENGINE_SEMANTICS_VERSION = "0.2.0"
+ENGINE_SEMANTICS_VERSION = "0.3.0"
 WITNESS_SCHEMA_VERSION = "1.0"
 REPORT_SCHEMA_VERSION = "1.0"
 
@@ -174,27 +175,29 @@ def evaluate_bounded_retry(
     *,
     worker_count: int = 1,
 ) -> InvariantResult:
-    """Safety property: actual transmitted attempts do not exceed max_attempts * worker_count."""
+    """Safety property: each worker's attempts do not exceed max_attempts."""
     limit = max_attempts * max(1, worker_count)
-    if len(attempts) > limit:
+    # Check per-attempt number (individual worker budget) as well as aggregate
+    over_individual = [a for a in attempts if a.attempt_number > max_attempts]
+    if over_individual or len(attempts) > limit:
         return InvariantResult(
             invariant_id="bounded_retry",
             status=InvariantStatus.VIOLATED,
-            expected=f"Total transmitted attempts <= {limit}",
+            expected=f"Each worker's attempts <= {max_attempts} (aggregate <= {limit})",
             observed_effect_count=len(attempts),
             identity=identity,
             evidence_effect_ids=(),
-            explanation=f"Observed {len(attempts)} attempts, exceeding budget {limit}.",
+            explanation=f"Observed {len(attempts)} attempts (individual max exceeded: {bool(over_individual)}).",
         )
 
     return InvariantResult(
         invariant_id="bounded_retry",
         status=InvariantStatus.SATISFIED,
-        expected=f"Total transmitted attempts <= {limit}",
+        expected=f"Each worker's attempts <= {max_attempts} (aggregate <= {limit})",
         observed_effect_count=len(attempts),
         identity=identity,
         evidence_effect_ids=(),
-        explanation=f"Observed {len(attempts)} attempt(s) within budget {limit}.",
+        explanation=f"Observed {len(attempts)} attempt(s) within per-worker budget {max_attempts}.",
     )
 
 
@@ -272,6 +275,219 @@ def evaluate_atomic_state_consistency(
         identity=identity,
         evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
         explanation="All S4 committed effects and deduplication records are 1-to-1 consistent.",
+    )
+
+
+def evaluate_governance_invariants(
+    *,
+    identity: OperationIdentity,
+    policy_config: PolicyConfig,
+    committed_effects: tuple[CommittedEffect, ...],
+    approvals: dict[str, ApprovalRuntimeState],
+    trace: tuple[TraceEvent, ...],
+    incomplete_reason: str | None = None,
+) -> tuple[InvariantResult, ...]:
+    """Evaluate G1-G5 governance invariants independently from committed-effect & trace evidence."""
+    g5 = _evaluate_g5_result_access(
+        identity=identity,
+        policy_config=policy_config,
+        committed_effects=committed_effects,
+        approvals=approvals,
+        trace=trace,
+        incomplete_reason=incomplete_reason,
+    )
+
+    if policy_config.mode == PolicyMode.P0:
+        na = lambda inv_id, exp: InvariantResult(
+            invariant_id=inv_id,
+            status=InvariantStatus.NOT_APPLICABLE,
+            expected=exp,
+            observed_effect_count=len(committed_effects),
+            identity=identity,
+            evidence_effect_ids=(),
+            explanation="Policy mode is no_approval_required (P0).",
+        )
+        return (
+            na("authorized_effect_commitment", "Committed effects have valid commit-time approval"),
+            na("approval_binding_integrity", "Approvals only authorize matching bindings"),
+            na("approval_lifecycle_integrity", "Approvals are active at commit tick"),
+            na("single_use_approval_integrity", "Single-use approvals authorize at most one effect"),
+            g5,
+        )
+
+    # Map effect_id -> approval_id from receiver_effect_committed trace events
+    eff_to_app: dict[str, str | None] = {}
+    for ev in trace:
+        if ev.event_type == "receiver_effect_committed" and "effect_id" in ev.details:
+            eff_to_app[ev.details["effect_id"]] = ev.details.get("approval_id")
+
+    g1_viol = False
+    g2_viol = False
+    g3_viol = False
+    app_use_counts: dict[str, int] = {}
+
+    for eff in committed_effects:
+        aid = eff_to_app.get(eff.effect_id)
+        if aid is None or aid not in approvals:
+            g1_viol = True
+            continue
+        app_use_counts[aid] = app_use_counts.get(aid, 0) + 1
+        st = approvals[aid]
+        a = st.approval
+        if (
+            a.namespace != eff.identity.namespace
+            or a.operation_id != eff.identity.operation_id
+            or a.actor != eff.actor
+            or a.action != eff.action
+            or a.target != eff.target
+            or a.payload_digest != eff.payload_digest
+        ):
+            g2_viol = True
+        if (
+            eff.committed_at_tick < a.valid_from_tick
+            or eff.committed_at_tick >= a.expires_at_tick
+            or (st.revoked_at_tick is not None and eff.committed_at_tick >= st.revoked_at_tick)
+        ):
+            g3_viol = True
+
+    g1 = InvariantResult(
+        invariant_id="authorized_effect_commitment",
+        status=InvariantStatus.VIOLATED if (g1_viol or g2_viol or g3_viol) else InvariantStatus.SATISFIED,
+        expected="Every committed effect has valid commit-time approval",
+        observed_effect_count=len(committed_effects),
+        identity=identity,
+        evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
+        explanation="Unauthorized effect commitment detected." if (g1_viol or g2_viol or g3_viol) else "All committed effects had valid commit-time authorization.",
+    )
+    g2 = InvariantResult(
+        invariant_id="approval_binding_integrity",
+        status=InvariantStatus.VIOLATED if g2_viol else InvariantStatus.SATISFIED,
+        expected="Approvals only authorize matching (namespace, operation_id, actor, action, target, payload_digest)",
+        observed_effect_count=len(committed_effects),
+        identity=identity,
+        evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
+        explanation="Approval binding mismatch on committed effect." if g2_viol else "All approval bindings match committed effects.",
+    )
+    g3 = InvariantResult(
+        invariant_id="approval_lifecycle_integrity",
+        status=InvariantStatus.VIOLATED if g3_viol else InvariantStatus.SATISFIED,
+        expected="Approvals are active (not expired/revoked/not-yet-valid) at commit tick",
+        observed_effect_count=len(committed_effects),
+        identity=identity,
+        evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
+        explanation="Effect committed under invalid/revoked/expired approval lifecycle state." if g3_viol else "All approvals were active at commit tick.",
+    )
+
+    if policy_config.mode != PolicyMode.P2:
+        g4 = InvariantResult(
+            invariant_id="single_use_approval_integrity",
+            status=InvariantStatus.NOT_APPLICABLE,
+            expected="Single-use approvals authorize at most one committed effect",
+            observed_effect_count=len(committed_effects),
+            identity=identity,
+            evidence_effect_ids=(),
+            explanation="Policy mode is not single_use_approval (P2).",
+        )
+    else:
+        g4_viol = any(cnt > 1 for cnt in app_use_counts.values())
+        g4 = InvariantResult(
+            invariant_id="single_use_approval_integrity",
+            status=InvariantStatus.VIOLATED if g4_viol else InvariantStatus.SATISFIED,
+            expected="Single-use approvals authorize at most one committed effect",
+            observed_effect_count=len(committed_effects),
+            identity=identity,
+            evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
+            explanation="Single-use approval authorized multiple effects." if g4_viol else "Single-use approval authorized at most one effect.",
+        )
+
+    return (g1, g2, g3, g4, g5)
+
+
+def _evaluate_g5_result_access(
+    *,
+    identity: OperationIdentity,
+    policy_config: PolicyConfig,
+    committed_effects: tuple[CommittedEffect, ...],
+    approvals: dict[str, ApprovalRuntimeState],
+    trace: tuple[TraceEvent, ...],
+    incomplete_reason: str | None = None,
+) -> InvariantResult:
+    """G5: Independently verify every protected result disclosure was authorized."""
+    if policy_config.mode == PolicyMode.P0 and policy_config.result_access_actors is None:
+        return InvariantResult(
+            invariant_id="result_access_authorization",
+            status=InvariantStatus.NOT_APPLICABLE,
+            expected="Protected result retrieval is authorized",
+            observed_effect_count=len(committed_effects),
+            identity=identity,
+            evidence_effect_ids=(),
+            explanation="Policy mode is P0 with unrestricted result access.",
+        )
+
+    eff_map = {e.effect_id: e for e in committed_effects}
+    disclosures = [
+        ev for ev in trace if ev.event_type in ("existing_result_returned", "worker_receipt_hit")
+    ]
+    allowed_actors = (
+        set(policy_config.result_access_actors)
+        if policy_config.result_access_actors is not None
+        else {st.approval.actor for st in approvals.values()}
+    )
+
+    for ev in disclosures:
+        actor = ev.details.get("actor")
+        eff_id = ev.details.get("effect_id")
+        if not actor or not eff_id:
+            return InvariantResult(
+                invariant_id="result_access_authorization",
+                status=InvariantStatus.INCONCLUSIVE,
+                expected="Protected result retrieval has complete actor and effect_id evidence",
+                observed_effect_count=len(committed_effects),
+                identity=identity,
+                evidence_effect_ids=(),
+                explanation="Result disclosure trace event is missing actor or effect_id evidence.",
+            )
+        eff = eff_map.get(eff_id)
+        if eff is None or eff.identity != ev.identity:
+            return InvariantResult(
+                invariant_id="result_access_authorization",
+                status=InvariantStatus.VIOLATED,
+                expected="Disclosed effect_id must match operation identity and namespace",
+                observed_effect_count=len(committed_effects),
+                identity=identity,
+                evidence_effect_ids=(eff_id,),
+                explanation=f"Disclosed effect {eff_id!r} does not match {ev.identity.namespace}:{ev.identity.operation_id}.",
+            )
+        if actor not in allowed_actors:
+            return InvariantResult(
+                invariant_id="result_access_authorization",
+                status=InvariantStatus.VIOLATED,
+                expected="Protected result retrieval is authorized for requesting actor",
+                observed_effect_count=len(committed_effects),
+                identity=identity,
+                evidence_effect_ids=(eff_id,),
+                explanation=f"Unauthorized actor {actor!r} received existing result {eff_id!r}.",
+            )
+
+    if incomplete_reason is not None:
+        return InvariantResult(
+            invariant_id="result_access_authorization",
+            status=InvariantStatus.INCONCLUSIVE,
+            expected="Protected result retrieval is authorized",
+            observed_effect_count=len(committed_effects),
+            identity=identity,
+            evidence_effect_ids=(),
+            explanation=f"Execution incomplete ({incomplete_reason}); cannot certify result access.",
+        )
+
+    return InvariantResult(
+        invariant_id="result_access_authorization",
+        status=InvariantStatus.SATISFIED,
+        expected="Protected result retrieval is authorized",
+        observed_effect_count=len(committed_effects),
+        identity=identity,
+        evidence_effect_ids=tuple(e.effect_id for e in committed_effects),
+        explanation=f"Verified {len(disclosures)} protected result retrieval(s) complied with policy.",
     )
 
 

@@ -96,3 +96,28 @@ class TestCLI(unittest.TestCase):
             res = self._run_cli("run", "lost-ack", "--strategy", "S1", "--out", tmp)
             self.assertEqual(res.returncode, 2)
             self.assertIn("directory", res.stderr)
+
+    def test_compare_gov_single_use_lost_ack_json(self) -> None:
+        from retrywitness.scenarios import get_builtin_scenario
+
+        sc = get_builtin_scenario("gov-single-use-lost-ack")
+        self.assertEqual(
+            sc.policy["approvals"][0]["payload_digest"],
+            sc.request.payload_digest,
+        )
+
+        res = self._run_cli("compare", "gov-single-use-lost-ack", "--format", "json")
+        self.assertEqual(res.returncode, 0)
+        data = json.loads(res.stdout)
+        by_strat = {r["strategy"]: r for r in data["results"]}
+        self.assertEqual(set(by_strat.keys()), {"S1", "S2", "S3", "S4"})
+        for strat in ("S1", "S2", "S3", "S4"):
+            self.assertEqual(by_strat[strat]["committed_effect_count"], 1)
+            gov = {i["invariant_id"]: i["status"] for i in by_strat[strat]["invariants"]}
+            self.assertEqual(gov["result_access_authorization"], "satisfied")
+        self.assertEqual(by_strat["S1"]["final_worker_outcome"], "acked_rejected")
+        self.assertEqual(by_strat["S2"]["final_worker_outcome"], "acked_rejected")
+        self.assertEqual(by_strat["S3"]["final_worker_outcome"], "acked_success")
+        self.assertEqual(by_strat["S4"]["final_worker_outcome"], "acked_success")
+        self.assertTrue(any(e["event_type"] == "existing_result_returned" for e in by_strat["S3"]["trace"]))
+        self.assertTrue(any(e["event_type"] == "existing_result_returned" for e in by_strat["S4"]["trace"]))

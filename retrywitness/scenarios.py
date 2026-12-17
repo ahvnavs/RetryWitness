@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from retrywitness.canonical import CanonicalJsonError, parse_canonical_json
+from retrywitness.canonical import CanonicalJsonError, canonical_digest, parse_canonical_json
 from retrywitness.domain import (
     DomainValidationError,
     FailureConfig,
@@ -87,11 +87,24 @@ def validate_scenario_dict(data: dict[str, Any]) -> Scenario:
         )
 
         policy = data["policy"]
-        _check_keys(policy, _ALLOWED_POLICY_KEYS, _ALLOWED_POLICY_KEYS, "policy")
-        if policy["require_approval"] is not False:
-            raise UnsupportedContractError(
-                "Only policy.require_approval=false is supported in this milestone"
-            )
+        if not isinstance(policy, dict):
+            raise ScenarioValidationError("policy must be an object")
+        if "mode" in policy:
+            # Extended P0/P1/P2 policy format
+            from retrywitness.policy import PolicyFaultMode, PolicyMode
+            mode_val = policy["mode"]
+            if mode_val not in {m.value for m in PolicyMode}:
+                raise UnsupportedContractError(f"Unsupported policy.mode: {mode_val!r}")
+            if "fault_mode" in policy and policy["fault_mode"] not in {f.value for f in PolicyFaultMode}:
+                raise UnsupportedContractError(f"Unsupported policy.fault_mode: {policy['fault_mode']!r}")
+            normalized_policy: dict[str, Any] = dict(policy)
+        else:
+            _check_keys(policy, _ALLOWED_POLICY_KEYS, _ALLOWED_POLICY_KEYS, "policy")
+            if policy["require_approval"] is not False:
+                raise UnsupportedContractError(
+                    "Only policy.require_approval=false is supported in legacy policy format"
+                )
+            normalized_policy = {"require_approval": False}
 
         retry_raw = data["retry"]
         _check_keys(retry_raw, _ALLOWED_RETRY_KEYS, _ALLOWED_RETRY_KEYS, "retry")
@@ -117,7 +130,7 @@ def validate_scenario_dict(data: dict[str, Any]) -> Scenario:
             scenario_id=scenario_id,
             title=title.strip(),
             request=request,
-            policy={"require_approval": False},
+            policy=normalized_policy,
             retry=retry,
             failure=failure,
         )
@@ -201,6 +214,39 @@ _BUILTIN_SCENARIOS: dict[str, dict[str, Any]] = {
         "payload": {"order_id": "ord-9004", "sku": "WIDGET-42", "quantity": 1},
         "policy": {"require_approval": False},
         "retry": {"max_attempts": 3, "retry_on_unknown": False},
+        "failure": {"lost_ack_attempts": [1]},
+    },
+    "gov-single-use-lost-ack": {
+        "schema_version": "1.0",
+        "scenario_id": "gov-single-use-lost-ack",
+        "title": "Single-use approval (P2) with lost acknowledgement",
+        "identity": {"namespace": "orders", "operation_id": "op-gov-201"},
+        "actor": "agent-fulfillment",
+        "action": "create_replacement_order",
+        "target": "warehouse-east",
+        "payload": {"order_id": "ord-9010", "sku": "WIDGET-42", "quantity": 1},
+        "policy": {
+            "mode": "single_use_approval",
+            "fault_mode": "none",
+            "approvals": [
+                {
+                    "approval_id": "apr-201",
+                    "issuer": "issuer-ops",
+                    "actor": "agent-fulfillment",
+                    "namespace": "orders",
+                    "operation_id": "op-gov-201",
+                    "action": "create_replacement_order",
+                    "target": "warehouse-east",
+                    "payload_digest": canonical_digest(
+                        {"order_id": "ord-9010", "sku": "WIDGET-42", "quantity": 1}
+                    ),
+                    "valid_from_tick": 0,
+                    "expires_at_tick": 100,
+                    "single_use": True,
+                }
+            ],
+        },
+        "retry": {"max_attempts": 2, "retry_on_unknown": True},
         "failure": {"lost_ack_attempts": [1]},
     },
 }
