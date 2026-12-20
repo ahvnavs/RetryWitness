@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import sys
 from pathlib import Path
 
 
@@ -11,7 +12,8 @@ def open_db(path: Path, *, init_wal: bool = False) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=5.0, isolation_level=None)
     conn.execute("PRAGMA busy_timeout=5000;")
     if init_wal:
-        conn.execute("PRAGMA journal_mode=WAL;")
+        mode = "DELETE" if sys.platform == "win32" else "WAL"
+        conn.execute(f"PRAGMA journal_mode={mode};")
     conn.execute("PRAGMA synchronous=FULL;")
     return conn
 
