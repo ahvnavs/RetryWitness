@@ -75,11 +75,11 @@ try {
   await page.goto(baseUrl, { waitUntil: "networkidle" });
   await page.screenshot({ path: "/tmp/rw_desktop_home.png", fullPage: false });
 
-  // Theme toggle
-  await page.click("#theme-toggle");
-  assert.equal(await page.getAttribute("html", "data-theme"), "light");
+  // Theme toggle (light default -> dark -> light)
   await page.click("#theme-toggle");
   assert.equal(await page.getAttribute("html", "data-theme"), "dark");
+  await page.click("#theme-toggle");
+  assert.equal(await page.getAttribute("html", "data-theme"), "light");
 
   // Run S1 lost-ack
   await page.selectOption("#strategy-select", "S1");

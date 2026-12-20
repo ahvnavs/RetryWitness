@@ -55,6 +55,12 @@ const cancelBtn = document.getElementById("cancel-btn");
 const importInput = document.getElementById("import-input");
 const exportScenarioBtn = document.getElementById("export-scenario-btn");
 const themeToggleBtn = document.getElementById("theme-toggle");
+const menuToggleBtn = document.getElementById("menu-toggle");
+const primaryNavEl = document.getElementById("primary-nav");
+const visualStageEl = document.getElementById("visual-stage");
+const stageWorkerEl = document.getElementById("stage-worker");
+const stageChannelEl = document.getElementById("stage-channel");
+const stageReceiverEl = document.getElementById("stage-receiver");
 
 const statusBanner = document.getElementById("status-banner");
 const plainHeadlineEl = document.getElementById("plain-headline");
@@ -91,14 +97,19 @@ let currentTraceIndex = 0;
 
 function setTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
-  const isLight = theme === "light";
-  themeToggleBtn.setAttribute("aria-pressed", String(isLight));
-  themeToggleBtn.textContent = isLight ? "Dark theme" : "Light theme";
+  const isDark = theme === "dark";
+  themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+  themeToggleBtn.textContent = isDark ? "Light theme" : "Dark theme";
 }
 
 themeToggleBtn.addEventListener("click", () => {
-  const current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-  setTheme(current === "light" ? "dark" : "light");
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  setTheme(current === "dark" ? "light" : "dark");
+});
+
+menuToggleBtn?.addEventListener("click", () => {
+  const isOpen = primaryNavEl.classList.toggle("open");
+  menuToggleBtn.setAttribute("aria-expanded", String(isOpen));
 });
 
 function populateScenarios(selectedId) {
@@ -229,6 +240,12 @@ function renderSingleResult(result) {
       plainHeadlineTitleEl.textContent = "No action was committed.";
       plainHeadlineBodyEl.textContent = "The operation was blocked or did not commit a side effect.";
     }
+  }
+  if (visualStageEl && stageWorkerEl && stageChannelEl && stageReceiverEl) {
+    visualStageEl.classList.remove("hidden");
+    stageWorkerEl.textContent = `${result.worker_knowledge?.final_outcome || "unknown"} (${ambiguous} ambiguous)`;
+    stageChannelEl.textContent = `${result.strategy} · ${result.trace?.length || 0} events`;
+    stageReceiverEl.textContent = `${effects} committed effect${effects === 1 ? "" : "s"}`;
   }
   workerKnowledgeEl.textContent = JSON.stringify(result.worker_knowledge || {}, null, 2);
   receiverTruthEl.textContent = JSON.stringify(result.receiver_ground_truth || {}, null, 2);
@@ -433,5 +450,5 @@ chapterRunBtn?.addEventListener("click", () => {
 });
 
 populateScenarios(scenarios[0]?.scenario_id);
-setTheme("dark");
+setTheme("light");
 renderChapter();
