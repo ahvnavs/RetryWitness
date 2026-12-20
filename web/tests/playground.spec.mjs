@@ -90,7 +90,7 @@ try {
 
   // Witness download + Python CLI inspect & replay
   const [download] = await Promise.all([
-    page.waitForEvent("download"),
+    page.waitForEvent("download", { timeout: 5000 }),
     page.click("#download-witness-btn"),
   ]);
   const witnessPath = "/tmp/rw_browser_s1_witness.json";
@@ -137,8 +137,11 @@ try {
   assert.equal(await page.evaluate(() => window.__xss || 0), 0);
 
   // Compare S1-S4
+  await page.selectOption("#scenario-select", "lost-ack");
+  await page.selectOption("#policy-select", "P0");
+  await page.selectOption("#fault-select", "none");
   await page.click("#compare-btn");
-  await page.waitForFunction(() => !document.getElementById("comparison-wrap")?.classList.contains("hidden"));
+  await page.locator("#comparison-wrap").waitFor({ state: "visible" });
   const rowCount = await page.locator("#comparison-body tr").count();
   assert.equal(rowCount, 4);
 

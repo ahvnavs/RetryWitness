@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <link rel="canonical" href="https://ahvnavs.github.io/RetryWitness/">
   <title>RetryWitness — Trust the action. Test the failure.</title>
   <meta name="description" content="Offline-first reliability verification toolkit for AI agents, tool calls, and distributed workflows. Deterministic failure injection, real SQLite crash lab, and machine-readable witnesses.">
   <meta property="og:title" content="RetryWitness — Trust the action. Test the failure.">
@@ -91,6 +93,14 @@
               <option value="missing_binding_validation">missing_binding_validation</option>
             </select>
           </div>
+          <div class="field">
+            <label for="retry-select">Max Attempts</label>
+            <select id="retry-select">
+              <option value="1">1 (no retry)</option>
+              <option value="2" selected>2 (1 retry)</option>
+              <option value="3">3 (2 retries)</option>
+            </select>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -153,7 +163,7 @@
         <div id="witness-actions" class="card hidden">
           <h3>Self-Contained Witness Artifact</h3>
           <div class="toolbar">
-            <button id="download-witness-btn" class="btn btn-primary" type="button">Download Witness JSON</button>
+            <a id="download-witness-btn" class="btn btn-primary" href="#" download="witness.json">Download Witness JSON</a>
           </div>
           <p class="section-intro">Reproduce this witness locally with the Python CLI:</p>
           <pre id="repro-cmd"></pre>

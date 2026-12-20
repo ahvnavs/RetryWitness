@@ -48,6 +48,7 @@ const scenarioSelect = document.getElementById("scenario-select");
 const strategySelect = document.getElementById("strategy-select");
 const policySelect = document.getElementById("policy-select");
 const faultSelect = document.getElementById("fault-select");
+const retrySelect = document.getElementById("retry-select");
 const runBtn = document.getElementById("run-btn");
 const compareBtn = document.getElementById("compare-btn");
 const cancelBtn = document.getElementById("cancel-btn");
@@ -117,6 +118,11 @@ function getSelectedScenario() {
     mode: POLICY_MODE_MAP[policySelect.value] || "no_approval_required",
     fault_mode: faultSelect.value || "none",
   };
+  clone.retry = {
+    ...(clone.retry || {}),
+    max_attempts: Number(retrySelect?.value || 2),
+    retry_on_unknown: true,
+  };
   return clone;
 }
 
@@ -133,12 +139,13 @@ function setBusy(busy) {
 
 function renderSummary(result) {
   summaryCards.textContent = "";
+  const primaryWitness = result.witnesses?.[0] || result.witness || null;
   const metrics = [
     ["Strategy", result.strategy],
     ["Policy", result.authorization_policy || policySelect.value],
     ["Effects", String(result.receiver_ground_truth?.committed_effects?.length ?? 0)],
     ["Ambiguous", String(result.worker_knowledge?.ambiguous_attempts ?? 0)],
-    ["Witness ID", String(result.witness?.witness_id ?? "n/a").slice(0, 12)],
+    ["Witness ID", String(primaryWitness?.witness_id ?? "n/a").slice(0, 12)],
   ];
   for (const [label, value] of metrics) {
     const card = document.createElement("div");
@@ -199,9 +206,13 @@ function renderSingleResult(result) {
   receiverTruthEl.textContent = JSON.stringify(result.receiver_ground_truth || {}, null, 2);
   renderTrace();
   renderInvariants(result.invariants || []);
-  if (result.witness) {
+  const primaryWitness = result.witnesses?.[0] || result.witness || null;
+  if (primaryWitness) {
     witnessActionsEl.classList.remove("hidden");
     const fileName = `witness-${result.scenario_id}-${result.strategy}.json`;
+    const jsonText = JSON.stringify(primaryWitness, null, 2);
+    downloadWitnessBtn.href = `data:application/json;charset=utf-8,${encodeURIComponent(jsonText)}`;
+    downloadWitnessBtn.download = fileName;
     reproCmdEl.textContent = `python3 -m retrywitness inspect ${fileName}\npython3 -m retrywitness replay ${fileName}`;
   } else {
     witnessActionsEl.classList.add("hidden");
@@ -317,16 +328,7 @@ traceLastBtn.addEventListener("click", () => {
   renderTrace();
 });
 
-downloadWitnessBtn.addEventListener("click", () => {
-  if (!currentResult?.witness) return;
-  const jsonText = JSON.stringify(currentResult.witness, null, 2);
-  const a = document.createElement("a");
-  a.href = `data:application/json;charset=utf-8,${encodeURIComponent(jsonText)}`;
-  a.download = `witness-${currentResult.scenario_id}-${currentResult.strategy}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-});
+
 
 exportScenarioBtn.addEventListener("click", () => {
   const scenario = getSelectedScenario();
