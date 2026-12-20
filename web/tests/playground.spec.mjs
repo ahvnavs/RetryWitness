@@ -106,7 +106,8 @@ try {
   });
   assert.match(replayOut, /MATCH|reproduced|verified/i);
 
-  // Governance validation_only check
+  // Governance validation_only execution check
+  await page.selectOption("#scenario-select", "gov-single-use-lost-ack");
   await page.selectOption("#policy-select", "P2");
   await page.selectOption("#fault-select", "validation_only");
   await page.click("#run-btn");
@@ -114,6 +115,7 @@ try {
     const t = document.getElementById("status-banner")?.textContent || "";
     return t.includes("complete") || t.includes("error");
   }, {}, { timeout: 5000 });
+  assert.match(await page.textContent("#status-banner"), /complete/);
 
   // Invalid scenario import
   await page.setInputFiles("#import-input", {
@@ -121,6 +123,7 @@ try {
     mimeType: "application/json",
     buffer: Buffer.from("{bad json"),
   });
+  await page.locator("#status-banner", { hasText: "Invalid scenario JSON" }).waitFor({ timeout: 5000 });
   assert.match(await page.textContent("#status-banner"), /Invalid scenario JSON/);
 
   // XSS-safe payload rendering

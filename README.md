@@ -10,7 +10,9 @@ In distributed workflows and AI agent tool calls, a worker can commit an externa
 
 ## Current Status
 
-**Pre-alpha (`0.1.0.dev0`) — Simulation Engine, Governance Policies, SQLite Crash Lab, and Live Browser Playground.**
+**Release `0.1.0` — Simulation Engine, Governance Policies, SQLite Crash Lab, and Live Browser Playground.**
+- **Live Playground:** [https://ahvnavs.github.io/RetryWitness/](https://ahvnavs.github.io/RetryWitness/)
+- **License:** [MIT License](LICENSE)
 The repository provides:
 - Deterministic discrete-event simulation engine (`S1`–`S4` reliability strategies × `P0`–`P2` authorization policies, `11` independent invariants, synthetic policy faults `validation_only` and `missing_binding_validation`, and self-contained `ReliabilityWitness` artifacts).
 - Real local SQLite subprocess crash laboratory (`retrywitness lab list|run|compare|verify`).
