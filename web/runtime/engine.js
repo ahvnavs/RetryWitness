@@ -610,7 +610,7 @@ export async function runSimulation(scenario, strategy, options = {}) {
     const witnessBody = {
       schema_version: WITNESS_SCHEMA_VERSION,
       engine_semantics_version: ENGINE_SEMANTICS_VERSION,
-      package_version: "0.1.2",
+      package_version: "0.1.3",
       mode: "simulation",
       scenario,
       scenario_digest: scenarioDigest,

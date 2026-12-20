@@ -184,6 +184,20 @@ body {
 }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
+.hero-grid > *,
+.grid-2 > *,
+.grid-4 > *,
+.stage-grid > * {
+  min-width: 0;
+}
+
+.hero-figure,
+.stage-box,
+.card,
+pre {
+  max-width: 100%;
+}
+
 .hero-figure {
   background: var(--surface);
   border: 1px solid var(--border);
