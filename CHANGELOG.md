@@ -5,6 +5,7 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Live interactive browser playground (`web/index.html`, `web/styles.css`, `web/app.js`) executing the dependency-free JS simulation runtime in a Web Worker, with Playwright browser tests (`web/tests/playground.spec.mjs`) and CI `browser` job.
 - Browser-native dependency-free ES module simulation runtime (`web/runtime/`) and Web Worker adapter (`web/workers/simulation.worker.js`), with Node.js `node:test` conformance suite (`web/tests/runtime.test.mjs`) and CI `js` job (`.github/workflows/ci.yml`).
 - Environment diagnostic command (`retrywitness doctor [--format json]`) reporting runtime, SQLite, and schema versions without exposing secrets or paths.
 - Browser-neutral simulation conformance fixtures (`tests/fixtures/simulation_conformance_fixtures.json`) and enhanced CI workflow (`.github/workflows/ci.yml`).

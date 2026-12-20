@@ -103,3 +103,23 @@ jobs:
 
       - name: Run Python-JS differential verification
         run: python scripts/verify_cross_runtime.py --node-bin node
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright playground tests
+        run: node web/tests/playground.spec.mjs

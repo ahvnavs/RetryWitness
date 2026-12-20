@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RetryWitness — Interactive Reliability &amp; Governance Playground</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <h1>RetryWitness</h1>
+        <p class="tagline">Trust the action. Test the failure. <em>(Browser Simulation — Modeled Execution)</em></p>
+      </div>
+    </header>
+
+    <main class="container grid-layout">
+      <section class="panel" aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Experiment Controls</h2>
+        <div class="form-row">
+          <label for="scenario-select">Scenario</label>
+          <select id="scenario-select"></select>
+        </div>
+        <div class="form-row">
+          <label for="strategy-select">Strategy</label>
+          <select id="strategy-select">
+            <option value="S1">S1 — Blind Retry</option>
+            <option value="S2">S2 — Worker-Local Receipt</option>
+            <option value="S3">S3 — Non-Atomic Receiver Dedup</option>
+            <option value="S4">S4 — Atomic Receiver Dedup</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="policy-select">Authorization Policy</label>
+          <select id="policy-select">
+            <option value="no_approval_required">P0 — No Approval Required</option>
+            <option value="scoped_approval">P1 — Scoped Approval</option>
+            <option value="single_use_approval">P2 — Single-Use Approval</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="fault-select">Policy Fault Injection</label>
+          <select id="fault-select">
+            <option value="none">None (Correct Enforcement)</option>
+            <option value="validation_only">validation_only (Skips Commit Recheck)</option>
+            <option value="missing_binding_validation">missing_binding_validation</option>
+          </select>
+        </div>
+        <div class="button-row">
+          <button id="run-btn" type="button" class="primary">Run Strategy</button>
+          <button id="compare-btn" type="button">Compare S1–S4</button>
+          <button id="cancel-btn" type="button" disabled>Cancel</button>
+        </div>
+        <div class="button-row">
+          <label class="file-label" for="import-input">Import Scenario JSON</label>
+          <input id="import-input" type="file" accept=".json,application/json" />
+          <button id="export-scenario-btn" type="button">Export Scenario</button>
+        </div>
+        <p id="status-banner" role="status" aria-live="polite" class="status-banner">Ready (Web Worker)</p>
+      </section>
+
+      <section class="panel" aria-labelledby="results-heading">
+        <h2 id="results-heading">Execution &amp; Comparison Results</h2>
+        <div id="summary-cards" class="cards"></div>
+        <div id="comparison-wrap" class="table-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Attempts</th>
+                <th>Effects</th>
+                <th>Worker Outcome</th>
+                <th>Witnesses</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-body"></tbody>
+          </table>
+        </div>
+        <div class="split-grid">
+          <div>
+            <h3>Worker Knowledge (Observable)</h3>
+            <ul id="worker-knowledge" class="evidence-list"></ul>
+          </div>
+          <div>
+            <h3>Receiver Ground Truth (External Inspector)</h3>
+            <ul id="receiver-truth" class="evidence-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="trace-heading">
+        <h2 id="trace-heading">Interactive Semantic Trace</h2>
+        <div class="button-row">
+          <button id="trace-first" type="button">First</button>
+          <button id="trace-prev" type="button">Prev</button>
+          <button id="trace-next" type="button">Next</button>
+          <button id="trace-last" type="button">Last</button>
+          <span id="trace-counter">0 / 0</span>
+        </div>
+        <div id="trace-detail" class="code-box">Run a scenario to inspect trace events.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="invariants-heading">
+        <h2 id="invariants-heading">Eleven Invariant Evaluators &amp; Witnesses</h2>
+        <div id="invariants-list" class="invariants-grid"></div>
+        <div id="witness-actions" class="button-row" hidden>
+          <button id="download-witness-btn" type="button">Download Violation Witness JSON</button>
+          <code id="repro-cmd"></code>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
