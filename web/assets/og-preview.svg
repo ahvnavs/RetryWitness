@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="RetryWitness social preview">
+  <rect width="1200" height="630" fill="#0b1120"/>
+  <rect x="48" y="48" width="1104" height="534" rx="24" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <g transform="translate(96, 120)">
+    <rect x="0" y="0" width="88" height="88" rx="20" fill="#0b1120" stroke="#38bdf8" stroke-width="3"/>
+    <path d="M28 26h20a11 11 0 0 1 0 22H28V26z" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M42 48l14 14" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="62" cy="24" r="5.5" fill="#f59e0b"/>
+  </g>
+  <text x="210" y="165" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="56" font-weight="700">RetryWitness</text>
+  <text x="210" y="210" fill="#38bdf8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="28" font-weight="500">Trust the action. Test the failure.</text>
+  <text x="96" y="300" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="28">Offline-first reliability verification toolkit for AI agents, tool calls, and distributed workflows.</text>
+  <g transform="translate(96, 365)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22">
+    <rect x="0" y="0" width="310" height="130" rx="12" fill="#1e293b" stroke="#334155"/>
+    <text x="24" y="42" fill="#94a3b8">Simulation Engine</text>
+    <text x="24" y="80" fill="#f8fafc" font-weight="700">S1–S4 × P0–P2</text>
+    <text x="24" y="110" fill="#34d399">11 Invariants</text>
+
+    <rect x="345" y="0" width="310" height="130" rx="12" fill="#1e293b" stroke="#334155"/>
+    <text x="369" y="42" fill="#94a3b8">SQLite Crash Lab</text>
+    <text x="369" y="80" fill="#f8fafc" font-weight="700">Real Subprocesses</text>
+    <text x="369" y="110" fill="#f59e0b">WAL + FULL Sync</text>
+
+    <rect x="690" y="0" width="310" height="130" rx="12" fill="#1e293b" stroke="#334155"/>
+    <text x="714" y="42" fill="#94a3b8">Witness Artifacts</text>
+    <text x="714" y="80" fill="#f8fafc" font-weight="700">Canonical JSON</text>
+    <text x="714" y="110" fill="#38bdf8">CLI + Web Worker</text>
+  </g>
+</svg>

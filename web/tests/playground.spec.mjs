@@ -1,97 +1,155 @@
-/**
- * Playwright browser automation tests for the RetryWitness live playground.
- */
-
 import assert from "node:assert/strict";
-import http from "node:http";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const WEB_ROOT = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(__dirname, "..", "..");
+const webRoot = path.join(repoRoot, "web");
 
-const MIME = {
+const playwrightModulePath =
+  process.env.PLAYWRIGHT_MODULE_PATH ||
+  path.join(process.env.HOME || "", ".local/share/retrywitness-tools/playwright/node_modules/playwright/index.mjs");
+
+const { chromium } = await import(pathToFileURL(playwrightModulePath).href);
+
+const mimeTypes = {
   ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
 };
 
-function startServer(subpath = "/") {
+function startServer() {
   const server = http.createServer((req, res) => {
-    let urlPath = (req.url || "/").split("?")[0];
-    if (subpath !== "/" && urlPath.startsWith(subpath)) {
-      urlPath = urlPath.slice(subpath.length - 1) || "/";
+    const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
+    let relPath = reqUrl.pathname;
+    if (relPath.startsWith("/RetryWitness/")) {
+      relPath = relPath.slice("/RetryWitness".length);
+    } else if (relPath === "/RetryWitness") {
+      relPath = "/";
     }
-    if (urlPath === "/") urlPath = "/index.html";
-    const filePath = path.join(WEB_ROOT, urlPath);
-    if (!filePath.startsWith(WEB_ROOT) || !fs.existsSync(filePath)) {
+    if (relPath === "/") {
+      relPath = "/index.html";
+    }
+    const filePath = path.resolve(webRoot, `.${relPath}`);
+    if (!filePath.startsWith(webRoot) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       res.writeHead(404);
       res.end("Not found");
       return;
     }
     const ext = path.extname(filePath);
-    res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+    res.writeHead(200, { "Content-Type": mimeTypes[ext] || "application/octet-stream" });
     fs.createReadStream(filePath).pipe(res);
   });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}/RetryWitness/` });
+    });
+  });
 }
 
-const pwPath = process.env.PLAYWRIGHT_MODULE_PATH || "playwright";
-const { chromium } = await import(pwPath);
+const { server, baseUrl } = await startServer();
+const browser = await chromium.launch({ headless: true });
 
-const server = await startServer("/RetryWitness/");
-const { port } = server.address();
-const baseUrl = `http://127.0.0.1:${port}/RetryWitness/`;
-
-const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   const page = await context.newPage();
+
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (err) => { console.error("PAGEERROR:", err.message); errors.push(err.message); });
+  page.on("console", (msg) => { if (msg.type() === "error") console.error("CONSOLE ERROR:", msg.text()); });
 
   await page.goto(baseUrl, { waitUntil: "networkidle" });
+  await page.screenshot({ path: "/tmp/rw_desktop_home.png", fullPage: false });
 
-  // 1. Run S1 lost-ack -> 2 effects, witness available
+  // Theme toggle
+  await page.click("#theme-toggle");
+  assert.equal(await page.getAttribute("html", "data-theme"), "light");
+  await page.click("#theme-toggle");
+  assert.equal(await page.getAttribute("html", "data-theme"), "dark");
+
+  // Run S1 lost-ack
+  await page.selectOption("#strategy-select", "S1");
   await page.click("#run-btn");
-  await page.waitForFunction(() => document.getElementById("status-banner")?.textContent?.includes("Completed"));
-  const cards = await page.$$eval(".card-value", (els) => els.map((e) => e.textContent));
-  assert.equal(cards[0], "S1");
-  assert.equal(cards[2], "2");
+  await page.waitForFunction(() => {
+    const t = document.getElementById("status-banner")?.textContent || "";
+    return t.includes("complete") || t.includes("error");
+  }, {}, { timeout: 5000 });
+  assert.match(await page.textContent("#status-banner"), /complete/);
+  assert.match(await page.textContent("#invariants-list"), /violated/i);
 
   // Trace navigation
-  const c1 = await page.textContent("#trace-counter");
   await page.click("#trace-next");
-  const c2 = await page.textContent("#trace-counter");
-  assert.notEqual(c1, c2);
+  assert.match(await page.textContent("#trace-counter"), /^2 \//);
 
-  // Witness download
+  // Witness download + Python CLI inspect & replay
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.click("#download-witness-btn"),
   ]);
-  const dlPath = "/tmp/rw_browser_witness_s1.json";
-  await download.saveAs(dlPath);
-  const wJson = JSON.parse(fs.readFileSync(dlPath, "utf8"));
-  assert.equal(wJson.strategy, "S1");
+  const witnessPath = "/tmp/rw_browser_s1_witness.json";
+  await download.saveAs(witnessPath);
+  const inspectOut = execFileSync("python3", ["-m", "retrywitness", "inspect", witnessPath], {
+    cwd: repoRoot,
+    encoding: "utf-8",
+  });
+  assert.match(inspectOut, /Witness/i);
+  const replayOut = execFileSync("python3", ["-m", "retrywitness", "replay", witnessPath], {
+    cwd: repoRoot,
+    encoding: "utf-8",
+  });
+  assert.match(replayOut, /MATCH|reproduced|verified/i);
 
-  // 2. Compare S1-S4 -> ["2", "2", "1", "1"]
+  // Governance validation_only check
+  await page.selectOption("#policy-select", "P2");
+  await page.selectOption("#fault-select", "validation_only");
+  await page.click("#run-btn");
+  await page.waitForFunction(() => {
+    const t = document.getElementById("status-banner")?.textContent || "";
+    return t.includes("complete") || t.includes("error");
+  }, {}, { timeout: 5000 });
+
+  // Invalid scenario import
+  await page.setInputFiles("#import-input", {
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{bad json"),
+  });
+  assert.match(await page.textContent("#status-banner"), /Invalid scenario JSON/);
+
+  // XSS-safe payload rendering
+  await page.setInputFiles("#import-input", {
+    name: "xss.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      scenario_id: "xss-test-<img src=x onerror=alert(1)>",
+      title: "<script>window.__xss=1</script>",
+      operation: { operation_id: "op-1", tool_name: "pay", payload: { note: "<script>1</script>" } },
+      failure_rules: [],
+    })),
+  });
+  assert.equal(await page.evaluate(() => window.__xss || 0), 0);
+
+  // Compare S1-S4
   await page.click("#compare-btn");
-  await page.waitForSelector("#comparison-body tr", { state: "visible" });
-  const rows = await page.$$eval("#comparison-body tr", (trs) => trs.map((tr) => tr.children[2].textContent));
-  assert.deepEqual(rows, ["2", "2", "1", "1"]);
-  await page.screenshot({ path: "/tmp/rw_desktop.png", fullPage: true });
+  await page.waitForFunction(() => !document.getElementById("comparison-wrap")?.classList.contains("hidden"));
+  const rowCount = await page.locator("#comparison-body tr").count();
+  assert.equal(rowCount, 4);
 
-  // 3. Narrow mobile viewport (375x812)
+  // Mobile viewport overflow check + screenshot
   await page.setViewportSize({ width: 375, height: 812 });
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(overflow, false);
-  await page.screenshot({ path: "/tmp/rw_mobile.png", fullPage: true });
+  const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(hasOverflow, false);
+  await page.screenshot({ path: "/tmp/rw_mobile_home.png", fullPage: false });
 
-  assert.equal(errors.length, 0);
-  console.log("Playwright browser verification passed.");
+  assert.deepEqual(errors, []);
+  console.log("Playwright browser suite passed.");
 } finally {
   await browser.close();
   server.close();

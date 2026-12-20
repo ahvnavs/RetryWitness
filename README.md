@@ -10,8 +10,11 @@ In distributed workflows and AI agent tool calls, a worker can commit an externa
 
 ## Current Status
 
-**Pre-alpha (`0.1.0.dev0`) — Four-Strategy Engine & Operation-Bound Authorization.**
-The repository provides the deterministic discrete-event simulation engine comparing all four reliability strategies (`S1`–`S4`), three orthogonal authorization policy modes (`P0` `no_approval_required`, `P1` `scoped_approval`, `P2` `single_use_approval`), synthetic policy fault injection (`validation_only`, `missing_binding_validation`), 11 independent invariant evaluators (`6` reliability + `5` governance `G1`–`G5`), self-contained `ReliabilityWitness` generation, and CLI commands (`list`, `run`, `compare`). The real SQLite crash laboratory and browser playground are planned for upcoming milestones (see [docs/development/roadmap.md](docs/development/roadmap.md)).
+**Pre-alpha (`0.1.0.dev0`) — Simulation Engine, Governance Policies, SQLite Crash Lab, and Live Browser Playground.**
+The repository provides:
+- Deterministic discrete-event simulation engine (`S1`–`S4` reliability strategies × `P0`–`P2` authorization policies, `11` independent invariants, synthetic policy faults `validation_only` and `missing_binding_validation`, and self-contained `ReliabilityWitness` artifacts).
+- Real local SQLite subprocess crash laboratory (`retrywitness lab list|run|compare|verify`).
+- Dependency-free browser-native JavaScript simulation runtime (`web/runtime/`), Web Worker (`web/workers/simulation.worker.js`), and static product website + live playground (`web/index.html`, GitHub Pages deployment pending).
 
 ## Quickstart
 

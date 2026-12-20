@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="RetryWitness mark">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+  <path d="M22 22h14a8 8 0 0 1 0 16H22V22z" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 38l10 10" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="44" cy="20" r="4" fill="#f59e0b"/>
+  <path d="M22 46h12" stroke="#34d399" stroke-width="3" stroke-linecap="round"/>
+</svg>

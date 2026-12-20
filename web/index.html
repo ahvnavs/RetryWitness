@@ -1,115 +1,260 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RetryWitness — Interactive Reliability &amp; Governance Playground</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header class="site-header">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RetryWitness — Trust the action. Test the failure.</title>
+  <meta name="description" content="Offline-first reliability verification toolkit for AI agents, tool calls, and distributed workflows. Deterministic failure injection, real SQLite crash lab, and machine-readable witnesses.">
+  <meta property="og:title" content="RetryWitness — Trust the action. Test the failure.">
+  <meta property="og:description" content="Expose duplicate side effects, ambiguous execution outcomes, and approval violations with deterministic failure injection and reproducible witnesses.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="./assets/og-preview.svg">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#overview">
+        <img src="./assets/logo.svg" alt="" width="32" height="32">
+        <span>RetryWitness</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#overview">Overview</a>
+        <a href="#playground">Playground</a>
+        <a href="#strategies">Strategies</a>
+        <a href="#governance">Governance</a>
+        <a href="#sqlite-lab">SQLite Lab</a>
+        <a href="#witness-format">Witness Format</a>
+        <a href="#docs">Docs</a>
+        <button id="theme-toggle" class="btn" type="button" aria-pressed="false">Light theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="overview" class="hero">
       <div class="container">
-        <h1>RetryWitness</h1>
-        <p class="tagline">Trust the action. Test the failure. <em>(Browser Simulation — Modeled Execution)</em></p>
+        <p class="hero-eyebrow">Offline-First Reliability Verification Toolkit</p>
+        <h1>Trust the action. Test the failure.</h1>
+        <p class="hero-lead">
+          RetryWitness exposes duplicate side effects, ambiguous execution outcomes, and approval violations
+          in AI agents and distributed workflows using deterministic failure injection, real local SQLite
+          subprocess crash experiments, and self-contained reliability witnesses.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#playground">Launch Live Playground</a>
+          <a class="btn" href="#sqlite-lab">Explore SQLite Crash Lab</a>
+          <a class="btn" href="https://github.com/ahvnavs/RetryWitness" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
       </div>
-    </header>
+    </section>
 
-    <main class="container grid-layout">
-      <section class="panel" aria-labelledby="controls-heading">
-        <h2 id="controls-heading">Experiment Controls</h2>
-        <div class="form-row">
-          <label for="scenario-select">Scenario</label>
-          <select id="scenario-select"></select>
-        </div>
-        <div class="form-row">
-          <label for="strategy-select">Strategy</label>
-          <select id="strategy-select">
-            <option value="S1">S1 — Blind Retry</option>
-            <option value="S2">S2 — Worker-Local Receipt</option>
-            <option value="S3">S3 — Non-Atomic Receiver Dedup</option>
-            <option value="S4">S4 — Atomic Receiver Dedup</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label for="policy-select">Authorization Policy</label>
-          <select id="policy-select">
-            <option value="no_approval_required">P0 — No Approval Required</option>
-            <option value="scoped_approval">P1 — Scoped Approval</option>
-            <option value="single_use_approval">P2 — Single-Use Approval</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label for="fault-select">Policy Fault Injection</label>
-          <select id="fault-select">
-            <option value="none">None (Correct Enforcement)</option>
-            <option value="validation_only">validation_only (Skips Commit Recheck)</option>
-            <option value="missing_binding_validation">missing_binding_validation</option>
-          </select>
-        </div>
-        <div class="button-row">
-          <button id="run-btn" type="button" class="primary">Run Strategy</button>
-          <button id="compare-btn" type="button">Compare S1–S4</button>
-          <button id="cancel-btn" type="button" disabled>Cancel</button>
-        </div>
-        <div class="button-row">
-          <label class="file-label" for="import-input">Import Scenario JSON</label>
-          <input id="import-input" type="file" accept=".json,application/json" />
-          <button id="export-scenario-btn" type="button">Export Scenario</button>
-        </div>
-        <p id="status-banner" role="status" aria-live="polite" class="status-banner">Ready (Web Worker)</p>
-      </section>
+    <section id="playground" class="section" aria-labelledby="playground-heading">
+      <div class="container">
+        <h2 id="playground-heading">Interactive Simulation Playground</h2>
+        <p class="section-intro">
+          Runs the dependency-free JavaScript simulation engine locally inside a dedicated Web Worker.
+          Compare strategies, inspect worker knowledge versus receiver ground truth, step through execution
+          traces, and export self-contained witness JSON reproducible in Python.
+        </p>
 
-      <section class="panel" aria-labelledby="results-heading">
-        <h2 id="results-heading">Execution &amp; Comparison Results</h2>
-        <div id="summary-cards" class="cards"></div>
-        <div id="comparison-wrap" class="table-wrap" hidden>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="scenario-select">Scenario</label>
+            <select id="scenario-select"></select>
+          </div>
+          <div class="field">
+            <label for="strategy-select">Strategy</label>
+            <select id="strategy-select">
+              <option value="S1">S1 — Blind retry</option>
+              <option value="S2">S2 — Worker-local receipt</option>
+              <option value="S3">S3 — Non-atomic receiver dedup</option>
+              <option value="S4">S4 — Atomic receiver dedup</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="policy-select">Authorization Policy</label>
+            <select id="policy-select">
+              <option value="P0">P0 — No authorization</option>
+              <option value="P1">P1 — Scoped operation approval</option>
+              <option value="P2">P2 — Single-use commit-time approval</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fault-select">Synthetic Policy Fault</label>
+            <select id="fault-select">
+              <option value="none">None</option>
+              <option value="validation_only">validation_only (no consumption)</option>
+              <option value="missing_binding_validation">missing_binding_validation</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="run-btn" class="btn btn-primary" type="button">Run Simulation</button>
+          <button id="compare-btn" class="btn" type="button">Compare S1–S4</button>
+          <button id="cancel-btn" class="btn" type="button" disabled>Cancel</button>
+          <label class="btn" for="import-input">Import Scenario JSON</label>
+          <input id="import-input" class="hidden" type="file" accept=".json,application/json">
+          <button id="export-scenario-btn" class="btn" type="button">Export Scenario JSON</button>
+        </div>
+
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite" data-tone="ok">
+          Ready. Select a scenario and run or compare strategies.
+        </div>
+
+        <div id="summary-cards" class="summary-cards"></div>
+
+        <div id="comparison-wrap" class="table-wrap hidden">
           <table>
             <thead>
               <tr>
                 <th>Strategy</th>
-                <th>Attempts</th>
                 <th>Effects</th>
-                <th>Worker Outcome</th>
-                <th>Witnesses</th>
+                <th>Ambiguous</th>
+                <th>Violated Invariants</th>
               </tr>
             </thead>
             <tbody id="comparison-body"></tbody>
           </table>
         </div>
-        <div class="split-grid">
-          <div>
-            <h3>Worker Knowledge (Observable)</h3>
-            <ul id="worker-knowledge" class="evidence-list"></ul>
+
+        <div class="grid-2" style="margin-bottom: 1rem;">
+          <div class="card">
+            <h3>Worker-Observed Knowledge</h3>
+            <pre id="worker-knowledge">{}</pre>
           </div>
-          <div>
-            <h3>Receiver Ground Truth (External Inspector)</h3>
-            <ul id="receiver-truth" class="evidence-list"></ul>
+          <div class="card">
+            <h3>Receiver Ground Truth</h3>
+            <pre id="receiver-truth">{}</pre>
           </div>
         </div>
-      </section>
 
-      <section class="panel" aria-labelledby="trace-heading">
-        <h2 id="trace-heading">Interactive Semantic Trace</h2>
-        <div class="button-row">
-          <button id="trace-first" type="button">First</button>
-          <button id="trace-prev" type="button">Prev</button>
-          <button id="trace-next" type="button">Next</button>
-          <button id="trace-last" type="button">Last</button>
-          <span id="trace-counter">0 / 0</span>
+        <div class="card" style="margin-bottom: 1rem;">
+          <h3>Execution Trace</h3>
+          <div class="toolbar">
+            <button id="trace-first" class="btn" type="button" disabled>First</button>
+            <button id="trace-prev" class="btn" type="button" disabled>Prev</button>
+            <span id="trace-counter" class="badge">0 / 0</span>
+            <button id="trace-next" class="btn" type="button" disabled>Next</button>
+            <button id="trace-last" class="btn" type="button" disabled>Last</button>
+          </div>
+          <pre id="trace-detail">Run a simulation to inspect trace events.</pre>
         </div>
-        <div id="trace-detail" class="code-box">Run a scenario to inspect trace events.</div>
-      </section>
 
-      <section class="panel" aria-labelledby="invariants-heading">
-        <h2 id="invariants-heading">Eleven Invariant Evaluators &amp; Witnesses</h2>
-        <div id="invariants-list" class="invariants-grid"></div>
-        <div id="witness-actions" class="button-row" hidden>
-          <button id="download-witness-btn" type="button">Download Violation Witness JSON</button>
-          <code id="repro-cmd"></code>
+        <div class="card" style="margin-bottom: 1rem;">
+          <h3>Invariant Verification (11 Evaluators)</h3>
+          <ul id="invariants-list" class="invariants-list"></ul>
         </div>
-      </section>
-    </main>
 
-    <script type="module" src="./app.js"></script>
-  </body>
+        <div id="witness-actions" class="card hidden">
+          <h3>Self-Contained Witness Artifact</h3>
+          <div class="toolbar">
+            <button id="download-witness-btn" class="btn btn-primary" type="button">Download Witness JSON</button>
+          </div>
+          <p class="section-intro">Reproduce this witness locally with the Python CLI:</p>
+          <pre id="repro-cmd"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="strategies" class="section" aria-labelledby="strategies-heading">
+      <div class="container">
+        <h2 id="strategies-heading">Reliability Strategies (S1–S4)</h2>
+        <p class="section-intro">
+          RetryWitness models four concrete execution and deduplication strategies under deterministic failure injection.
+          No strategy claims universal exactly-once execution across arbitrary boundaries.
+        </p>
+        <div class="grid-4">
+          <article class="card">
+            <h3>S1 — Blind Retry</h3>
+            <p>Retries after timeouts or lost acknowledgements without durable deduplication, exposing duplicate side effects.</p>
+          </article>
+          <article class="card">
+            <h3>S2 — Worker-Local Receipt</h3>
+            <p>Persists completion receipts only on the worker; crashes before receipt commit still cause duplicate execution.</p>
+          </article>
+          <article class="card">
+            <h3>S3 — Non-Atomic Receiver Dedup</h3>
+            <p>Applies side effect and deduplication record in separate steps; a crash between them violates at-most-once.</p>
+          </article>
+          <article class="card">
+            <h3>S4 — Atomic Receiver Dedup</h3>
+            <p>Commits side effect and deduplication key in a single atomic receiver boundary, preserving at-most-once within that boundary.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="governance" class="section" aria-labelledby="governance-heading">
+      <div class="container">
+        <h2 id="governance-heading">Authorization &amp; Governance Policies (P0–P2)</h2>
+        <p class="section-intro">
+          Reliability strategies and authorization policies are orthogonal dimensions evaluated across five governance invariants (G1–G5).
+        </p>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Policy Modes</h3>
+            <p><strong>P0:</strong> No authorization. <strong>P1:</strong> Scoped operation-bound approval. <strong>P2:</strong> Single-use commit-time approval with atomic consumption and independent result-access authorization.</p>
+          </article>
+          <article class="card">
+            <h3>Synthetic Policy Faults</h3>
+            <p>Inject <code>validation_only</code> or <code>missing_binding_validation</code> to verify that governance invariants G1–G5 catch broken enforcement.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="sqlite-lab" class="section" aria-labelledby="lab-heading">
+      <div class="container">
+        <h2 id="lab-heading">Real SQLite Subprocess Crash Laboratory</h2>
+        <p class="section-intro">
+          Separate from the deterministic simulator, the Python CLI includes a real local crash laboratory using
+          actual <code>subprocess.Popen</code> termination and isolated SQLite WAL/FULL databases.
+        </p>
+        <pre>python3 -m retrywitness lab list
+python3 -m retrywitness lab compare --scenario lab-s3-vs-s4-crash</pre>
+      </div>
+    </section>
+
+    <section id="witness-format" class="section" aria-labelledby="witness-heading">
+      <div class="container">
+        <h2 id="witness-heading">Portable Witness Format &amp; CLI Reproduction</h2>
+        <p class="section-intro">
+          Every witness is serialized in strict portable canonical JSON with a SHA-256 semantic digest and can be
+          inspected or replayed in a fresh Python process.
+        </p>
+        <pre>python3 -m retrywitness inspect witness.json
+python3 -m retrywitness replay witness.json</pre>
+      </div>
+    </section>
+
+    <section id="docs" class="section" aria-labelledby="docs-heading">
+      <div class="container">
+        <h2 id="docs-heading">Documentation &amp; Architecture</h2>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Architecture Contracts</h3>
+            <p>See <code>docs/architecture/contracts.md</code> and <code>docs/architecture/decisions.md</code> in the repository for canonical schemas and invariants.</p>
+          </article>
+          <article class="card">
+            <h3>Developer CLI</h3>
+            <p>Run <code>python3 -m retrywitness doctor</code> to inspect Python runtime compatibility and local environment readiness.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      RetryWitness — Offline-first reliability verification toolkit. Runs 100% locally with zero external dependencies.
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
 </html>
