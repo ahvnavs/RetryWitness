@@ -85,3 +85,21 @@ jobs:
           "$VENV_PY" -m retrywitness doctor --format json
           "$VENV_PY" -m retrywitness verify
           "$VENV_PY" -m retrywitness lab verify
+
+  js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run dependency-free JS runtime conformance tests
+        run: node --test web/tests/runtime.test.mjs
+
+      - name: Run Python-JS differential verification
+        run: python scripts/verify_cross_runtime.py --node-bin node

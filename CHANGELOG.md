@@ -5,6 +5,7 @@ All notable changes to RetryWitness will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Browser-native dependency-free ES module simulation runtime (`web/runtime/`) and Web Worker adapter (`web/workers/simulation.worker.js`), with Node.js `node:test` conformance suite (`web/tests/runtime.test.mjs`) and CI `js` job (`.github/workflows/ci.yml`).
 - Environment diagnostic command (`retrywitness doctor [--format json]`) reporting runtime, SQLite, and schema versions without exposing secrets or paths.
 - Browser-neutral simulation conformance fixtures (`tests/fixtures/simulation_conformance_fixtures.json`) and enhanced CI workflow (`.github/workflows/ci.yml`).
 - Real local SQLite subprocess crash laboratory (`retrywitness/lab/`, `retrywitness lab list|run|compare`) with explicit IPC barriers, `S1`–`S4` crash/restart experiments, and concurrent writer tests.
