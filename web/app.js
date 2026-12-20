@@ -57,6 +57,16 @@ const exportScenarioBtn = document.getElementById("export-scenario-btn");
 const themeToggleBtn = document.getElementById("theme-toggle");
 
 const statusBanner = document.getElementById("status-banner");
+const plainHeadlineEl = document.getElementById("plain-headline");
+const plainHeadlineTitleEl = document.getElementById("plain-headline-title");
+const plainHeadlineBodyEl = document.getElementById("plain-headline-body");
+const chapterBadgeEl = document.getElementById("chapter-badge");
+const chapterTitleEl = document.getElementById("chapter-title");
+const chapterDescEl = document.getElementById("chapter-desc");
+const chapterPrevBtn = document.getElementById("chapter-prev");
+const chapterRunBtn = document.getElementById("chapter-run");
+const chapterNextBtn = document.getElementById("chapter-next");
+const chapterOutcomeEl = document.getElementById("chapter-outcome");
 const summaryCards = document.getElementById("summary-cards");
 const comparisonWrap = document.getElementById("comparison-wrap");
 const comparisonBody = document.getElementById("comparison-body");
@@ -202,6 +212,24 @@ function renderSingleResult(result) {
   currentTraceIndex = 0;
   comparisonWrap.classList.add("hidden");
   renderSummary(result);
+  const effects = result.receiver_ground_truth?.committed_effects?.length ?? 0;
+  const ambiguous = result.worker_knowledge?.ambiguous_attempts ?? 0;
+  if (plainHeadlineEl && plainHeadlineTitleEl && plainHeadlineBodyEl) {
+    plainHeadlineEl.classList.remove("hidden");
+    if (effects > 1) {
+      plainHeadlineTitleEl.textContent = `The action happened ${effects} times.`;
+      plainHeadlineBodyEl.textContent = "A retry ran without receiver deduplication, creating duplicate side effects.";
+    } else if (effects === 1 && ambiguous > 0) {
+      plainHeadlineTitleEl.textContent = "The action happened once, safely.";
+      plainHeadlineBodyEl.textContent = "Even though confirmation was lost, the retry did not duplicate the side effect.";
+    } else if (effects === 1) {
+      plainHeadlineTitleEl.textContent = "The action happened once.";
+      plainHeadlineBodyEl.textContent = "Everything completed normally without duplicate side effects.";
+    } else {
+      plainHeadlineTitleEl.textContent = "No action was committed.";
+      plainHeadlineBodyEl.textContent = "The operation was blocked or did not commit a side effect.";
+    }
+  }
   workerKnowledgeEl.textContent = JSON.stringify(result.worker_knowledge || {}, null, 2);
   receiverTruthEl.textContent = JSON.stringify(result.receiver_ground_truth || {}, null, 2);
   renderTrace();
@@ -365,5 +393,45 @@ importInput.addEventListener("change", async (event) => {
   }
 });
 
+const CHAPTERS = [
+  { title: "Everything works", desc: "Send a request, watch the action happen once, and watch the confirmation arrive safely.", scenarioId: "lost-ack", strategy: "S4", policy: "P0", fault: "none" },
+  { title: "Something goes wrong", desc: "The action succeeds, but the confirmation is lost before the worker sees it.", scenarioId: "lost-ack", strategy: "S1", policy: "P0", fault: "none" },
+  { title: "Try again", desc: "Retrying blindly with S1 causes the same action to happen twice.", scenarioId: "lost-ack", strategy: "S1", policy: "P0", fault: "none" },
+  { title: "Make it safer", desc: "Switch to S4 (atomic receiver deduplication) so the retry returns the existing result.", scenarioId: "lost-ack", strategy: "S4", policy: "P0", fault: "none" },
+  { title: "What if permission changes?", desc: "Test single-use approval (P2) with an intentional validation-only fault.", scenarioId: "gov-single-use-lost-ack", strategy: "S1", policy: "P2", fault: "validation_only" },
+  { title: "Prove what happened", desc: "Download the witness JSON and replay it locally with the Python CLI.", scenarioId: "lost-ack", strategy: "S1", policy: "P0", fault: "none" },
+];
+let chapterIdx = 0;
+
+function renderChapter() {
+  if (!chapterBadgeEl) return;
+  const ch = CHAPTERS[chapterIdx];
+  chapterBadgeEl.textContent = `Chapter ${chapterIdx + 1} of ${CHAPTERS.length}`;
+  chapterTitleEl.textContent = ch.title;
+  chapterDescEl.textContent = ch.desc;
+  chapterPrevBtn.disabled = chapterIdx === 0;
+  chapterNextBtn.disabled = chapterIdx >= CHAPTERS.length - 1;
+}
+
+chapterPrevBtn?.addEventListener("click", () => {
+  if (chapterIdx > 0) { chapterIdx -= 1; renderChapter(); }
+});
+chapterNextBtn?.addEventListener("click", () => {
+  if (chapterIdx < CHAPTERS.length - 1) { chapterIdx += 1; renderChapter(); }
+});
+chapterRunBtn?.addEventListener("click", () => {
+  const ch = CHAPTERS[chapterIdx];
+  scenarioSelect.value = ch.scenarioId;
+  strategySelect.value = ch.strategy;
+  policySelect.value = ch.policy;
+  faultSelect.value = ch.fault;
+  runBtn.click();
+  if (chapterOutcomeEl) {
+    chapterOutcomeEl.classList.remove("hidden");
+    chapterOutcomeEl.textContent = `Running "${ch.title}" in the live playground below...`;
+  }
+});
+
 populateScenarios(scenarios[0]?.scenario_id);
 setTheme("dark");
+renderChapter();

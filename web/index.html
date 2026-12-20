@@ -24,12 +24,12 @@
         <span>RetryWitness</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
-        <a href="#overview">Overview</a>
+        <a href="#overview">Start here</a>
+        <a href="#journey">Learn by doing</a>
         <a href="#playground">Playground</a>
-        <a href="#strategies">Strategies</a>
-        <a href="#governance">Governance</a>
-        <a href="#sqlite-lab">SQLite Lab</a>
-        <a href="#witness-format">Witness Format</a>
+        <a href="#strategies">Compare approaches</a>
+        <a href="#glossary">Glossary</a>
+        <a href="#sqlite-lab">Real crash lab</a>
         <a href="#docs">Docs</a>
         <button id="theme-toggle" class="btn" type="button" aria-pressed="false">Light theme</button>
       </nav>
@@ -39,17 +39,42 @@
   <main id="main-content">
     <section id="overview" class="hero">
       <div class="container">
-        <p class="hero-eyebrow">Offline-First Reliability Verification Toolkit</p>
-        <h1>Trust the action. Test the failure.</h1>
+        <p class="hero-eyebrow">Trust the action. Test the failure.</p>
+        <h1>Could pressing "Pay" twice charge you twice?</h1>
         <p class="hero-lead">
-          RetryWitness exposes duplicate side effects, ambiguous execution outcomes, and approval violations
-          in AI agents and distributed workflows using deterministic failure injection, real local SQLite
-          subprocess crash experiments, and self-contained reliability witnesses.
+          Imagine paying for something online. The payment succeeds, but your internet drops before you
+          receive confirmation. You press Pay again. RetryWitness lets you see what actually happens
+          behind the scenes—and how software prevents duplicate actions.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#playground">Launch Live Playground</a>
-          <a class="btn" href="#sqlite-lab">Explore SQLite Crash Lab</a>
-          <a class="btn" href="https://github.com/ahvnavs/RetryWitness" rel="noopener noreferrer">GitHub Repository</a>
+          <a class="btn btn-primary" href="#journey">Try it yourself (Guided)</a>
+          <a class="btn" href="#playground">Open Full Playground</a>
+          <a class="btn" href="https://github.com/ahvnavs/RetryWitness" rel="noopener noreferrer">Source Code</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="journey" class="section" aria-labelledby="journey-heading">
+      <div class="container">
+        <h2 id="journey-heading">Guided Learning Journey</h2>
+        <p class="section-intro">
+          Six short interactive chapters powered by the real simulation engine. No coding required.
+        </p>
+        <div class="card">
+          <div class="toolbar">
+            <span id="chapter-badge" class="badge">Chapter 1 of 6</span>
+            <strong id="chapter-title">Everything works</strong>
+          </div>
+          <p id="chapter-desc" style="margin-bottom: 1rem;">
+            Send a request, watch the action happen once, and watch the confirmation arrive safely.
+          </p>
+          <div class="toolbar">
+            <button id="chapter-prev" class="btn" type="button" disabled>Previous</button>
+            <button id="chapter-run" class="btn btn-primary" type="button">Run this chapter</button>
+            <button id="chapter-next" class="btn" type="button">Next chapter</button>
+            <a class="btn" href="#playground">Skip to Playground</a>
+          </div>
+          <div id="chapter-outcome" class="status-banner hidden" role="status" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -114,6 +139,11 @@
 
         <div id="status-banner" class="status-banner" role="status" aria-live="polite" data-tone="ok">
           Ready. Select a scenario and run or compare strategies.
+        </div>
+
+        <div id="plain-headline" class="card hidden" style="margin-bottom: 1rem;">
+          <h3 id="plain-headline-title">What happened?</h3>
+          <p id="plain-headline-body"></p>
         </div>
 
         <div id="summary-cards" class="summary-cards"></div>
@@ -239,6 +269,19 @@ python3 -m retrywitness lab compare --scenario lab-s3-vs-s4-crash</pre>
         </p>
         <pre>python3 -m retrywitness inspect witness.json
 python3 -m retrywitness replay witness.json</pre>
+      </div>
+    </section>
+
+    <section id="glossary" class="section" aria-labelledby="glossary-heading">
+      <div class="container">
+        <h2 id="glossary-heading">Living Glossary</h2>
+        <p class="section-intro">Plain-English explanations of the terms used in RetryWitness.</p>
+        <div class="grid-2">
+          <details class="card"><summary><strong>Worker &amp; Receiver</strong></summary><p>The <em>worker</em> sends a request (like your browser). The <em>receiver</em> performs the action (like the payment server).</p></details>
+          <details class="card"><summary><strong>Acknowledgement (Confirmation)</strong></summary><p>The message sent back to confirm the action succeeded. If it is lost, the worker does not know what happened.</p></details>
+          <details class="card"><summary><strong>Idempotency &amp; Deduplication</strong></summary><p>Making sure repeating the same request does not repeat the side effect.</p></details>
+          <details class="card"><summary><strong>Witness</strong></summary><p>A portable JSON record of what happened that anyone can replay to verify the exact same result.</p></details>
+        </div>
       </div>
     </section>
 

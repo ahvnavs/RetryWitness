@@ -10,7 +10,7 @@ In distributed workflows and AI agent tool calls, a worker can commit an externa
 
 ## Current Status
 
-**Release `0.1.0` — Simulation Engine, Governance Policies, SQLite Crash Lab, and Live Browser Playground.**
+**Release `0.1.1` — Simulation Engine, Governance Policies, SQLite Crash Lab, and Live Browser Playground.**
 - **Live Playground:** [https://ahvnavs.github.io/RetryWitness/](https://ahvnavs.github.io/RetryWitness/)
 - **License:** [MIT License](LICENSE)
 The repository provides:

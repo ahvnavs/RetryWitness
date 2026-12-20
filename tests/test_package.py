@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 class TestPackage(unittest.TestCase):
     def test_version_is_defined(self) -> None:
         self.assertIsInstance(retrywitness.__version__, str)
-        self.assertEqual(retrywitness.__version__, "0.1.0")
+        self.assertEqual(retrywitness.__version__, "0.1.1")
 
     def test_import_has_no_unsolicited_output(self) -> None:
         result = subprocess.run(

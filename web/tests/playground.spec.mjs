@@ -9,11 +9,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..", "..");
 const webRoot = path.join(repoRoot, "web");
 
-const playwrightModulePath =
-  process.env.PLAYWRIGHT_MODULE_PATH ||
-  path.join(process.env.HOME || "", ".local/share/retrywitness-tools/playwright/node_modules/playwright/index.mjs");
-
-const { chromium } = await import(pathToFileURL(playwrightModulePath).href);
+let playwrightMod;
+if (process.env.PLAYWRIGHT_MODULE_PATH) {
+  playwrightMod = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE_PATH).href);
+} else {
+  try {
+    playwrightMod = await import("playwright");
+  } catch {
+    const fallback = path.join(process.env.HOME || "", ".local/share/retrywitness-tools/playwright/node_modules/playwright/index.mjs");
+    playwrightMod = await import(pathToFileURL(fallback).href);
+  }
+}
+const { chromium } = playwrightMod;
 
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",

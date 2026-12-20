@@ -164,7 +164,7 @@ def run_lab_experiment(
         "payload_digest": canonical_digest(op_payload),
     }
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp_path = Path(tmp)
         recv_db = tmp_path / "receiver.db"
         work_db = tmp_path / "worker.db"
